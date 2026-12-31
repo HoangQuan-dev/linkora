@@ -29,7 +29,7 @@ def _read(block: dict, field: str) -> str:
     def step(value, key: str):
         if isinstance(value, list):
             return value[int(key)] if int(key) < len(value) else ""
-        return (value or {}).get(key, "") if not isinstance(value, str) else ""
+        return value.get(key, "") if isinstance(value, dict) else ""
 
     return reduce(step, field.split("."), block["content"])
 
