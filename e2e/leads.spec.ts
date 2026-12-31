@@ -1,5 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { newUsername, publishWithAi, question } from './helpers';
+import { newUsername, openNewBlock, publishAs, publishWithAi, question, isReading, PASSWORD, runSql, signUp } from './helpers';
 
 // These run with AI_FAKE_MODELS=true
 
@@ -102,4 +102,119 @@ test('a waiting request can be sent while the AI is away', async ({ page, browse
   await expect(visitor.getByText('The AI cannot answer right now')).toBeVisible();
   await visitor.getByRole('button', { name: 'Agree and send' }).click();
   await expect(visitor.getByText('Your request was sent')).toBeVisible();
+});
+
+const openInbox = (page: Page) => page.getByRole('button', { name: /^Requests/ }).click();
+const inbox = (page: Page) => page.getByRole('list', { name: 'Requests' });
+
+test('the owner reads a request, changes its status, and deletes it', async ({ page, browser }) => {
+  const username = newUsername();
+  const email = await publishWithAi(page, username, ['Which day?']);
+  await openInbox(page);
+  await expect(page.getByText('Requests from your visitors will show up here')).toBeVisible();
+
+  const visitor = await visit(browser, username);
+  await visitor.getByRole('button', { name: 'Leave a request' }).click();
+  await expect(log(visitor).getByText('Which day?')).toBeVisible();
+  await say(visitor, '<b>20 May</b>');
+  await say(visitor, 'Mai, 0901 234 567');
+  await visitor.getByRole('button', { name: 'Agree and send' }).click();
+  await expect(log(visitor).getByText('Your request was sent')).toBeVisible();
+
+  // The email leads here
+  await expect(async () => {
+    const response = await page.request.get('http://127.0.0.1:54324/api/v1/search', { params: { query: `to:${email} subject:request` } });
+    expect((await response.json()).messages).toHaveLength(1);
+  }).toPass({ timeout: 10_000 });
+  await page.goto('/?section=leads');
+  await expect(page.getByRole('button', { name: 'Requests 1 new request' })).toBeVisible();
+  await inbox(page).getByRole('button', { name: /Mai/ }).click();
+  const details = page.getByRole('dialog', { name: 'Mai' });
+  await expect(details.getByRole('link', { name: '0901 234 567' })).toHaveAttribute('href', 'tel:0901234567');
+  await expect(details.getByRole('definition').filter({ hasText: '<b>20 May</b>' })).toBeVisible();
+  await details.getByText('Conversation', { exact: true }).click();
+  await expect(details.getByText('Which day?').last()).toBeVisible();
+
+  await details.getByRole('button', { name: 'Contacted' }).click();
+  await expect(details.getByRole('button', { name: 'Contacted' })).toHaveAttribute('aria-pressed', 'true');
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Requests', exact: true })).toBeVisible();
+  await expect(inbox(page).getByRole('button', { name: /Mai.*Contacted/ })).toBeVisible();
+  const filter = page.getByRole('group', { name: 'Show' });
+  await filter.getByRole('button', { name: 'New' }).click();
+  await expect(page.getByText('No requests with this status')).toBeVisible();
+  await filter.getByRole('button', { name: 'Contacted' }).click();
+
+  await inbox(page).getByRole('button', { name: /Mai/ }).click();
+  await details.getByRole('button', { name: 'Delete' }).click();
+  await expect(details.getByText('The conversation is deleted too')).toBeVisible();
+  await details.getByRole('button', { name: 'Keep it' }).click();
+  await details.getByRole('button', { name: 'Delete' }).click();
+  await details.getByRole('button', { name: 'Delete for good' }).click();
+  await expect(details).toHaveCount(0);
+  await expect(inbox(page)).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Stats' }).click();
+  await expect(page.getByRole('term').filter({ hasText: 'Requests' }).locator('..').getByText('1')).toBeVisible();
+  await visitor.reload();
+  await expect(visitor.getByText('You are talking to AI')).toBeVisible();
+  await expect(log(visitor).getByText('Your request was sent')).toHaveCount(0);
+});
+
+test('many requests load in parts, and only for their owner', async ({ page, browser }) => {
+  await signUp(page);
+  const username = newUsername();
+  await publishAs(page, username);
+  await openInbox(page);
+  await expect(page.getByText('Add an Ask AI block')).toBeVisible();
+  runSql(`insert into leads (page_id, confirmation_id, answers, contact, consented_at)
+    select id, gen_random_uuid(), '[]', '09012345' || (10 + n), now() - n * interval '1 minute' from pages, generate_series(1, 21) n where username = '${username}'`);
+  await page.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await expect(inbox(page).getByRole('listitem')).toHaveCount(20);
+  await page.getByRole('button', { name: 'Show more' }).click();
+  await expect(inbox(page).getByRole('listitem')).toHaveCount(21);
+  await expect(page.getByRole('button', { name: 'Show more' })).toHaveCount(0);
+  await inbox(page).getByRole('button', { name: /0901234531/ }).click();
+  await expect(page.getByRole('dialog').getByText('no longer there')).toBeVisible();
+
+  const other = await (await browser.newContext()).newPage();
+  await signUp(other);
+  await openInbox(other);
+  await expect(other.getByText('Add an Ask AI block')).toBeVisible();
+});
+
+test('ready-made questions fill the form and are asked of visitors', async ({ page, browser }) => {
+  await signUp(page);
+  const form = await openNewBlock(page, 'Ask AI');
+  await form.getByLabel('Button text').fill('Message me');
+  await form.getByLabel('Web address, email or phone number').fill('zalo.me/0900000000');
+  const questions = form.getByRole('textbox', { name: 'Question for the visitor' });
+  await form.getByRole('button', { name: 'Shop' }).click();
+  await expect(questions).toHaveCount(3);
+  await form.getByRole('button', { name: 'Creator' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Replace your questions?' });
+  await dialog.getByRole('button', { name: 'Keep mine' }).click();
+  await expect(questions).toHaveCount(3);
+  await form.getByRole('button', { name: 'Freelancer' }).click();
+  await dialog.getByRole('button', { name: 'Replace' }).click();
+  await expect(questions.first()).toHaveValue('What do you need done?');
+  await form.getByRole('button', { name: 'Save' }).click();
+  const username = newUsername();
+  await publishAs(page, username);
+  await isReading(page);
+
+  const visitor = await visit(browser, username);
+  await visitor.getByRole('button', { name: 'Leave a request' }).click();
+  await expect(log(visitor).getByText('What do you need done?')).toBeVisible();
+});
+
+test('signing in keeps the way to the inbox', async ({ page }) => {
+  const email = await signUp(page);
+  await page.context().clearCookies();
+  await page.goto('/?section=leads');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.getByLabel('Email').fill(email);
+  await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
+  await page.getByRole('dialog').getByRole('button', { name: 'Sign in', exact: true }).click();
+  await expect(page.getByText('Add an Ask AI block')).toBeVisible();
 });

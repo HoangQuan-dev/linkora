@@ -27,7 +27,7 @@ function useSamplePage(): PageDraft {
   };
 }
 
-export function SignedOutHome({ linkExpired }: { linkExpired: boolean }) {
+export function SignedOutHome({ linkExpired, homePath }: { linkExpired: boolean; homePath: string }) {
   const t = useTranslations('home');
   const [authMode, setAuthMode] = useState<'signIn' | 'signUp' | null>(null);
   const [name, setName] = useState('');
@@ -92,7 +92,7 @@ export function SignedOutHome({ linkExpired }: { linkExpired: boolean }) {
         </div>
       </main>
 
-      {authMode && <AuthDialog initialMode={authMode} onClose={() => setAuthMode(null)} onSignedIn={() => window.location.assign('/')} />}
+      {authMode && <AuthDialog initialMode={authMode} onClose={() => setAuthMode(null)} onSignedIn={() => window.location.assign(homePath)} />}
     </div>
   );
 }

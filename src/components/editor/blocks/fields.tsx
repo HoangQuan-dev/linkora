@@ -1,11 +1,13 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import type { ComponentType } from 'react';
+import { useState, type ComponentType } from 'react';
 import { ICON_NAMES } from '@/components/page/LinkIcon';
 import { Button } from '@/components/ui/Button';
+import { Dialog } from '@/components/ui/Dialog';
 import { SelectField, TextArea, TextField } from '@/components/ui/Field';
 import { BLOCK_LIMITS, type BlockContent, type BlockType } from '@/lib/page/blocks';
+import { TEMPLATE_NAMES, type TemplateName } from '@/lib/page/templates';
 import { ImageField, UploadButton } from './ImageField';
 import { ItemList } from './ItemList';
 
@@ -275,6 +277,7 @@ function AiFields({ content, update, errorAt }: FieldsProps<BlockContent['ai']>)
           />
         )}
       </ItemList>
+      <LeadQuestions content={content} update={update} errorAt={errorAt} />
       <ListHeading title={t('contacts')} hint={t('contactsHint')} />
       <ItemList
         items={content.contacts}
@@ -286,6 +289,60 @@ function AiFields({ content, update, errorAt }: FieldsProps<BlockContent['ai']>)
       >
         {(contact, index, set) => <ButtonFields button={contact} path={`contacts.${index}`} errorAt={errorAt} onChange={set} />}
       </ItemList>
+    </>
+  );
+}
+
+function LeadQuestions({ content, update, errorAt }: Pick<FieldsProps<BlockContent['ai']>, 'content' | 'update' | 'errorAt'>) {
+  const t = useTranslations();
+  const [replacement, setReplacement] = useState<TemplateName | null>(null);
+  const name = t('blocks.leadQuestion');
+
+  function fill(preset: TemplateName) {
+    const questions = t(`blocks.leadPresets.${preset}`).split('\n');
+    update(() => ({ leadQuestions: questions.map((question) => ({ question })) }));
+    setReplacement(null);
+  }
+
+  return (
+    <>
+      <ListHeading title={t('blocks.leadQuestions')} hint={t('blocks.leadQuestionsHint')} />
+      <div role="group" aria-label={t('blocks.leadPresetsLabel')} className="flex flex-wrap items-center gap-2">
+        <span className="text-sm text-muted">{t('blocks.leadPresetsLabel')}</span>
+        {TEMPLATE_NAMES.map((preset) => (
+          <Button key={preset} variant="secondary" onClick={() => (content.leadQuestions.length ? setReplacement(preset) : fill(preset))}>
+            {t(`templates.names.${preset}`)}
+          </Button>
+        ))}
+      </div>
+      <ItemList
+        items={content.leadQuestions}
+        name={name}
+        max={BLOCK_LIMITS.leadQuestions}
+        newItem={{ question: '' }}
+        onChange={(change) => update(({ leadQuestions }) => ({ leadQuestions: change(leadQuestions) }))}
+      >
+        {(item, index, set) => (
+          <TextField
+            label={name}
+            value={item.question}
+            maxLength={BLOCK_LIMITS.question}
+            error={errorAt(`leadQuestions.${index}.question`)}
+            onChange={(event) => set({ question: event.target.value })}
+          />
+        )}
+      </ItemList>
+      {replacement && (
+        <Dialog title={t('blocks.replaceQuestions')} onClose={() => setReplacement(null)}>
+          <p>{t('blocks.replaceQuestionsBody')}</p>
+          <div className="flex flex-wrap gap-2">
+            <Button onClick={() => fill(replacement)}>{t('blocks.replace')}</Button>
+            <Button variant="secondary" onClick={() => setReplacement(null)}>
+              {t('blocks.keepQuestions')}
+            </Button>
+          </div>
+        </Dialog>
+      )}
     </>
   );
 }

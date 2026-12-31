@@ -84,7 +84,9 @@
     "blocks": "Nội dung",
     "avatar": "Ảnh đại diện",
     "emptyPreview": "Nội dung bạn thêm sẽ hiện ở đây.",
-    "openForm": "Bạn đang sửa dở một mục. Bấm Lưu hoặc Hủy ở mục đó, rồi xuất bản."
+    "openForm": "Bạn đang sửa dở một mục. Bấm Lưu hoặc Hủy ở mục đó, rồi xuất bản.",
+    "leads": "Yêu cầu",
+    "newLeads": "{count} yêu cầu mới"
   },
   "address": {
     "title": "Địa chỉ trang của bạn",
@@ -146,7 +148,8 @@
     "emptyTitle": "Chưa có lượt xem nào",
     "emptyBody": "Xuất bản trang rồi gửi địa chỉ cho khách. Lượt xem của chính bạn không được tính.",
     "loading": "Đang tải thống kê",
-    "chats": "Cuộc hỏi AI"
+    "chats": "Cuộc hỏi AI",
+    "leads": "Yêu cầu"
   },
   "errors": {
     "auth": {
@@ -272,7 +275,20 @@
     "suggestionsHint": "Khách bấm vào để hỏi ngay. Chọn câu mà trang của bạn đã có câu trả lời.",
     "contact": "Cách liên hệ",
     "contacts": "Cách liên hệ với bạn",
-    "contactsHint": "Luôn hiện dưới khung chat. Khách cần đến khi AI không trả lời được hoặc khi muốn mua."
+    "contactsHint": "Luôn hiện dưới khung chat. Khách cần đến khi AI không trả lời được hoặc khi muốn mua.",
+    "leadQuestions": "AI hỏi khách những gì?",
+    "leadQuestionsHint": "Khi khách muốn mua hoặc để lại yêu cầu, AI hỏi lần lượt các câu này. Tên và cách liên hệ luôn được hỏi cuối cùng.",
+    "leadQuestion": "Câu hỏi cho khách",
+    "leadPresetsLabel": "Dùng câu hỏi có sẵn:",
+    "leadPresets": {
+      "creator": "Bạn đại diện cho thương hiệu nào?\nBạn muốn hợp tác theo hình thức nào?\nBạn dự định làm vào thời gian nào?\nNgân sách dự kiến của bạn là bao nhiêu?",
+      "shop": "Bạn muốn mua sản phẩm nào?\nBạn cần số lượng bao nhiêu?\nBạn muốn giao đến khu vực nào?",
+      "freelancer": "Bạn cần làm việc gì?\nBạn cần xong trước ngày nào?\nNgân sách dự kiến của bạn là bao nhiêu?"
+    },
+    "replaceQuestions": "Thay các câu hỏi của bạn?",
+    "replaceQuestionsBody": "Các câu hỏi cho khách đang có sẽ bị thay bằng câu hỏi có sẵn.",
+    "replace": "Thay",
+    "keepQuestions": "Giữ câu của tôi"
   },
   "images": {
     "choose": "Chọn ảnh",
@@ -389,5 +405,29 @@
       "upload": "Chưa tải được {name}. Kiểm tra kết nối rồi thử lại.",
       "remove": "Chưa bỏ được {name}. Thử lại sau ít phút."
     }
+  },
+  "leads": {
+    "show": "Hiện",
+    "all": "Tất cả",
+    "loading": "Đang tải",
+    "statusLabel": "Trạng thái",
+    "status": {
+      "new": "Mới",
+      "contacted": "Đã liên hệ",
+      "closed": "Đã đóng"
+    },
+    "emptyTitle": "Chưa có yêu cầu nào",
+    "emptyBody": "Yêu cầu khách gửi qua mục Hỏi AI sẽ hiện ở đây. Bạn cũng nhận được email báo.",
+    "emptyWithoutAi": "Thêm mục Hỏi AI để khách để lại yêu cầu: mở Nội dung, bấm Thêm nội dung, chọn Hỏi AI rồi xuất bản trang.",
+    "noneWithStatus": "Không có yêu cầu nào ở trạng thái này",
+    "more": "Xem thêm",
+    "contact": "Liên hệ",
+    "conversation": "Cuộc trò chuyện",
+    "visitor": "Khách",
+    "conversationGone": "Cuộc trò chuyện không còn. Linkora xóa cuộc trò chuyện sau 90 ngày, hoặc khi bạn xóa một yêu cầu khác của cùng khách.",
+    "delete": "Xóa",
+    "deleteWarning": "Xóa yêu cầu này? Cuộc trò chuyện cũng bị xóa. Không khôi phục được.",
+    "deleteForGood": "Xóa hẳn",
+    "keep": "Giữ lại"
   }
 }

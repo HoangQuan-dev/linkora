@@ -1,4 +1,5 @@
 // Creates a local demo account with a published page. Refuses any host but this machine.
+import { execFileSync } from 'node:child_process';
 import { createClient } from '@supabase/supabase-js';
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -56,6 +57,7 @@ const revision = check(await supabase.rpc('save_draft', {
         title: 'Hỏi về dịch vụ của Lan', greeting: 'Chào bạn! Bạn muốn biết gì về dịch vụ chụp ảnh của Lan?',
         suggestions: [{ question: 'Gói cưới Cơ bản giá bao nhiêu?' }, { question: 'Lan có đi chụp ở tỉnh khác không?' }],
         contacts: [{ label: 'Nhắn Zalo cho Lan', url: 'https://zalo.me/0900000000' }],
+        leadQuestions: [{ question: 'Bạn muốn chụp dịp gì?' }, { question: 'Bạn dự định chụp ngày nào?' }, { question: 'Bạn muốn chụp ở đâu?' }],
       }),
       block('image', { images: [picture, picture, picture, picture] }),
       block('faq', {
@@ -75,6 +77,28 @@ const revision = check(await supabase.rpc('save_draft', {
 }));
 check(await supabase.from('pages').update({ username: DEMO.username }).eq('id', page.id));
 check(await supabase.rpc('publish_page', { p_page_id: page.id, p_expected_revision: revision }));
+
+// Only the AI service may save requests, so these go straight into the local database
+const ask = ['Bạn muốn chụp dịp gì?', 'Bạn dự định chụp ngày nào?', 'Bạn muốn chụp ở đâu?'];
+const requests = [
+  { name: 'Ngọc Mai', contact: '0900 000 001', status: 'new', hours: 2, answers: ['Chụp ảnh cưới, gói Cơ bản', 'Thứ bảy 20/3', 'Bán đảo Sơn Trà'] },
+  { name: null, contact: 'gia.dinh.bao@example.com', status: 'contacted', hours: 27, answers: ['Chụp gia đình 5 người', 'Cuối tháng này', 'Biển Mỹ Khê'] },
+  { name: 'Tuấn', contact: '0900 000 003', status: 'closed', hours: 120, answers: ['Ảnh kỷ niệm 10 năm cưới', 'Đầu tháng sau', 'Hội An'] },
+];
+const { count } = await supabase.from('leads').select('id', { count: 'exact', head: true });
+if (count === 0) {
+  const text = (value) => (value === null ? 'null' : `'${value.replaceAll("'", "''")}'`);
+  const sql = requests.map(({ name, contact, status, hours, answers }) => {
+    const talk = answers.flatMap((answer, index) => [['ai', ask[index]], ['visitor', answer]]);
+    talk.push(['ai', 'Mình xin tên và số điện thoại hoặc email để Lan liên hệ lại nhé.'], ['visitor', [name, contact].filter(Boolean).join(', ')]);
+    return `with chat as (insert into conversations (page_id, visitor_id, updated_at) values ('${page.id}', gen_random_uuid(), now()) returning id),
+      said as (insert into messages (conversation_id, role, content, kind, created_at)
+        select chat.id, role, content, case when role = 'ai' then 'lead' end, now() - interval '${hours} hours' from chat, (values ${talk.map(([role, content]) => `('${role}', ${text(content)})`).join(', ')}) as talk (role, content))
+      insert into leads (page_id, conversation_id, confirmation_id, answers, name, contact, status, consented_at, emailed_at)
+        select '${page.id}', id, gen_random_uuid(), ${text(JSON.stringify(answers.map((answer, index) => ({ question: ask[index], answer }))))}, ${text(name)}, ${text(contact)}, '${status}', now() - interval '${hours} hours', now() from chat;`;
+  });
+  execFileSync('docker', ['exec', '-i', 'supabase_db_linkora', 'psql', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1'], { input: sql.join('\n') });
+}
 
 const { AI_SERVICE_URL, AI_SERVICE_TOKEN } = process.env;
 if (AI_SERVICE_URL) {

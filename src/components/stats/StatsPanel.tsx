@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react';
 import { useBlockName } from '@/components/page/use-block-name';
 import { useEditor } from '@/components/editor/EditorContext';
 import { Button } from '@/components/ui/Button';
+import { Choices } from '@/components/ui/Choices';
 import { Notice } from '@/components/ui/Notice';
 import { getPageStats } from '@/lib/page/actions';
 import { callAction } from '@/lib/page/call-action';
@@ -34,19 +35,7 @@ export function StatsPanel() {
 
   return (
     <>
-      <div role="group" aria-label={t('stats.range')} className="flex gap-2">
-        {RANGES.map((range) => (
-          <button
-            key={range}
-            type="button"
-            aria-pressed={range === days}
-            onClick={() => setDays(range)}
-            className={cn('min-h-11 rounded-lg border px-4 font-semibold', range === days ? 'border-enamel bg-enamel text-white' : 'border-field-line bg-surface')}
-          >
-            {t('stats.days', { days: range })}
-          </button>
-        ))}
-      </div>
+      <Choices label={t('stats.range')} value={days} onChange={setDays} options={RANGES.map((range) => ({ value: range, label: t('stats.days', { days: range }) }))} />
       {!result && <p role="status">{t('stats.loading')}</p>}
       {result?.ok === false && (
         <div className="space-y-3">
@@ -81,12 +70,12 @@ function StatsReport({ stats }: { stats: PageStats }) {
     { label: t('views'), value: format.number(stats.views) },
     { label: t('clicks'), value: format.number(stats.clicks) },
     { label: t('rate'), value: rate === null ? '–' : format.number(rate, { maximumFractionDigits: 1 }) },
-    ...(hasAi ? [{ label: t('chats'), value: format.number(stats.chats) }] : []),
+    ...(hasAi ? [{ label: t('chats'), value: format.number(stats.chats) }, { label: t('leads'), value: format.number(stats.leads) }] : []),
   ];
 
   return (
     <>
-      <dl className={cn('grid gap-px overflow-hidden rounded-xl border border-line bg-line', hasAi ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3')}>
+      <dl className={cn('grid gap-px overflow-hidden rounded-xl border border-line bg-line', hasAi ? 'grid-cols-2 *:first:max-sm:col-span-2 sm:grid-cols-5' : 'grid-cols-3')}>
         {totals.map(({ label, value }) => (
           <div key={label} className="flex flex-col justify-between gap-1 bg-surface px-4 py-4">
             <dt className="text-sm text-muted">{label}</dt>

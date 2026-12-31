@@ -37,3 +37,17 @@ export type Knowledge = {
   /** Changes when a run starts and when it ends. */
   updatedAt: string | null;
 };
+
+export const LEAD_STATUSES = ['new', 'contacted', 'closed'] as const;
+export type LeadStatus = (typeof LEAD_STATUSES)[number];
+export type Lead = {
+  id: string;
+  name: string | null;
+  contact: string;
+  answers: { question: string; answer: string }[];
+  status: LeadStatus;
+  consentedAt: string;
+  /** False once the conversation is deleted. */
+  hasConversation: boolean;
+};
+export type LeadMessage = { role: 'visitor' | 'ai'; text: string };

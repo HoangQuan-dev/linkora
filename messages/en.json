@@ -84,7 +84,9 @@
     "blocks": "Content",
     "avatar": "Profile picture",
     "emptyPreview": "What you add shows up here.",
-    "openForm": "You are still editing something. Choose Save or Cancel there, then publish."
+    "openForm": "You are still editing something. Choose Save or Cancel there, then publish.",
+    "leads": "Requests",
+    "newLeads": "{count, plural, one {# new request} other {# new requests}}"
   },
   "address": {
     "title": "Your page address",
@@ -146,7 +148,8 @@
     "emptyTitle": "No visits yet",
     "emptyBody": "Publish your page and share the address. Your own visits are not counted.",
     "loading": "Loading stats",
-    "chats": "AI chats"
+    "chats": "AI chats",
+    "leads": "Requests"
   },
   "errors": {
     "auth": {
@@ -272,7 +275,20 @@
     "suggestionsHint": "Visitors tap one to ask it. Choose questions your page already answers.",
     "contact": "Contact",
     "contacts": "Ways to contact you",
-    "contactsHint": "Always shown under the chat, for when the AI cannot answer or someone wants to buy."
+    "contactsHint": "Always shown under the chat, for when the AI cannot answer or someone wants to buy.",
+    "leadQuestions": "What should the AI ask?",
+    "leadQuestionsHint": "When someone wants to buy or leaves a request, the AI asks these one by one. Name and contact are always asked last.",
+    "leadQuestion": "Question for the visitor",
+    "leadPresetsLabel": "Use ready-made questions:",
+    "leadPresets": {
+      "creator": "Which brand do you represent?\nHow would you like to work together?\nWhen are you planning this?\nWhat is your budget?",
+      "shop": "Which product would you like to buy?\nHow many do you need?\nWhere should it be delivered?",
+      "freelancer": "What do you need done?\nWhen do you need it by?\nWhat is your budget?"
+    },
+    "replaceQuestions": "Replace your questions?",
+    "replaceQuestionsBody": "The questions for visitors you have now will be replaced by the ready-made ones.",
+    "replace": "Replace",
+    "keepQuestions": "Keep mine"
   },
   "images": {
     "choose": "Choose a picture",
@@ -389,5 +405,29 @@
       "upload": "Could not upload {name}. Check your connection and try again.",
       "remove": "Could not remove {name}. Try again in a few minutes."
     }
+  },
+  "leads": {
+    "show": "Show",
+    "all": "All",
+    "loading": "Loading",
+    "statusLabel": "Status",
+    "status": {
+      "new": "New",
+      "contacted": "Contacted",
+      "closed": "Closed"
+    },
+    "emptyTitle": "No requests yet",
+    "emptyBody": "Requests from your visitors will show up here when they use Ask AI. You also get an email.",
+    "emptyWithoutAi": "Add an Ask AI block so visitors can leave a request: open Content, choose Add content, then Ask AI, and publish your page.",
+    "noneWithStatus": "No requests with this status",
+    "more": "Show more",
+    "contact": "Contact",
+    "conversation": "Conversation",
+    "visitor": "Visitor",
+    "conversationGone": "The conversation is no longer there. Linkora deletes conversations after 90 days, or when you delete another request from the same visitor.",
+    "delete": "Delete",
+    "deleteWarning": "Delete this request? The conversation is deleted too. This cannot be undone.",
+    "deleteForGood": "Delete for good",
+    "keep": "Keep it"
   }
 }

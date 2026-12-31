@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { expect, type BrowserContext, type Page } from '@playwright/test';
 
 const MAILPIT = 'http://127.0.0.1:54324/api/v1';
@@ -84,13 +85,13 @@ export async function publishWithAi(page: Page, username: string, leadQuestions:
   await form.getByLabel('Price').fill('5.000.000đ');
   await form.getByRole('button', { name: 'Save' }).click();
   form = await openNewBlock(page, 'Ask AI');
-  await form.getByRole('button', { name: 'Add question' }).click();
+  await form.getByRole('button', { name: 'Add question', exact: true }).click();
   await form.getByLabel('Question', { exact: true }).fill('How much is the wedding package?');
   await form.getByLabel('Button text').fill('Message me');
   await form.getByLabel('Web address, email or phone number').fill('zalo.me/0900000000');
   for (const [index, text] of leadQuestions.entries()) {
     await form.getByRole('button', { name: 'Add question for the visitor' }).click();
-    await form.getByLabel('Question for the visitor').nth(index).fill(text);
+    await form.getByRole('textbox', { name: 'Question for the visitor' }).nth(index).fill(text);
   }
   await form.getByRole('button', { name: 'Save' }).click();
   await expect(page.getByText('Publish the page so the AI can start answering')).toBeVisible();
@@ -98,3 +99,6 @@ export async function publishWithAi(page: Page, username: string, leadQuestions:
   await isReading(page);
   return email;
 }
+
+/** Changes the local database directly, for what no screen can do. */
+export const runSql = (sql: string) => execFileSync('docker', ['exec', '-i', 'supabase_db_linkora', 'psql', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1'], { input: sql });
