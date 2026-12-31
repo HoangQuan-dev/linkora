@@ -11,6 +11,7 @@ const EXAMPLES: BlockContent = {
   service: { title: 'Gói cưới', description: '', imageUrl: '', price: 'Từ 5.000.000đ', button },
   faq: { items: [{ question: 'Có đi tỉnh không?', answer: 'Có.' }] },
   custom: { title: 'Dự án', imageUrl: '', imageAlt: '', body: '', buttons: [button] },
+  ai: { title: 'Hỏi về dịch vụ của Lan', greeting: 'Bạn muốn biết gì?', suggestions: [{ question: 'Gói cưới giá bao nhiêu?' }], contacts: [button] },
 };
 const accepts = (type: keyof BlockContent, content: unknown) => contentSchemas[type].safeParse(content).success;
 
@@ -30,6 +31,9 @@ describe('refuses', () => {
     ['13 pictures', 'image', { images: Array(13).fill(picture) }],
     ['a picture without a description', 'image', { images: [{ ...picture, alt: ' ' }] }],
     ['3 custom buttons', 'custom', { ...EXAMPLES.custom, buttons: [button, button, button] }],
+    ['an AI block without a contact', 'ai', { ...EXAMPLES.ai, contacts: [] }],
+    ['an unsafe AI contact', 'ai', { ...EXAMPLES.ai, contacts: [{ ...button, url: unsafe }] }],
+    ['5 suggested questions', 'ai', { ...EXAMPLES.ai, suggestions: Array(5).fill({ question: 'Giá?' }) }],
     ['an empty text block', 'text', { title: ' ', body: '' }],
     ['an empty custom block', 'custom', { title: '', imageUrl: '', imageAlt: '', body: '', buttons: [] }],
   ] as const)('%s', (_name, type, content) => expect(accepts(type, content)).toBe(false));
@@ -44,5 +48,5 @@ it('completes addresses and trims text, but leaves an unusable address for the o
 
 it('names a block by its first words', () => {
   const named = (type: keyof BlockContent) => blockTitle({ id: '', isVisible: true, type, content: EXAMPLES[type] } as BlockData);
-  expect(BLOCK_TYPES.map(named)).toEqual(['GitHub', '', 'Xin chào', 'Cô dâu và chú rể', 'Gói cưới', 'Có đi tỉnh không?', 'Dự án']);
+  expect(BLOCK_TYPES.map(named)).toEqual(['GitHub', '', 'Xin chào', 'Cô dâu và chú rể', 'Gói cưới', 'Có đi tỉnh không?', 'Dự án', 'Hỏi về dịch vụ của Lan']);
 });

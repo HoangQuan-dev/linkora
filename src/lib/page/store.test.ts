@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { blockTitle } from './blocks';
+import { blockTitle, EMPTY_CONTENT } from './blocks';
 import { emptyDraft, MAX_BLOCKS } from './schema';
 import { createEditorStore } from './store';
 
@@ -55,6 +55,17 @@ it('refuses to put a block back on a full page', () => {
   while (store.getState().draft.blocks.length < MAX_BLOCKS) store.getState().addBlock('link', content('X'));
   store.getState().restoreBlock(first, 0);
   expect(store.getState().draft.blocks).toHaveLength(MAX_BLOCKS);
+});
+
+it('refuses to bring back an AI block when there is a new one', () => {
+  const { store } = setup();
+  const ai = { ...EMPTY_CONTENT.ai, greeting: 'Hi' };
+  store.getState().addBlock('ai', ai);
+  const first = store.getState().draft.blocks[2];
+  store.getState().deleteBlock(first.id);
+  store.getState().addBlock('ai', ai);
+  store.getState().restoreBlock(first, 0);
+  expect(store.getState().draft.blocks.filter(({ type }) => type === 'ai')).toHaveLength(1);
 });
 
 it('still counts an edit made while publishing as unpublished', () => {

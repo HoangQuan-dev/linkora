@@ -1,3 +1,4 @@
+import { z } from 'zod';
 import { describe, expect, it } from 'vitest';
 import { emptyDraft, pageDraftSchema, type PageDraft } from './schema';
 import type { BlockContent, BlockData } from './blocks';
@@ -28,6 +29,22 @@ describe('pageDraftSchema', () => {
   it('refuses two blocks with the same id', () => {
     const block = link();
     expect(valid(draft({ blocks: [block, block] }))).toBe(false);
+  });
+
+  it('refuses a second AI block', () => {
+    const ai = (): BlockData => ({
+      id: crypto.randomUUID(),
+      type: 'ai',
+      isVisible: true,
+      content: { title: '', greeting: 'Hi', suggestions: [], contacts: [{ label: 'Zalo', url: 'https://zalo.me/1' }] },
+    });
+    expect(valid(draft({ blocks: [ai()] }))).toBe(true);
+    expect(valid(draft({ blocks: [ai(), ai()] }))).toBe(false);
+  });
+
+  it('gives the AI service the same rules', async () => {
+    // After changing a schema, run `npm run schemas`
+    await expect(`${JSON.stringify(z.toJSONSchema(pageDraftSchema), null, 2)}\n`).toMatchFileSnapshot('../../../ai/linkora_ai/page.schema.json');
   });
 
   it('enforces text limits', () => {

@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "next lint",
     "test": "vitest run",
+    "schemas": "vitest run src/lib/page/schema.test.ts --update",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

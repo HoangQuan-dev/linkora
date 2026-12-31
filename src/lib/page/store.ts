@@ -18,6 +18,10 @@ type EditorState = Omit<OwnerPage, 'revision'> & {
   setPublished: (version: number, published: PageDraft) => void;
 };
 
+/** A page holds a limited number of blocks and one AI block. */
+export const canAddBlock = (blocks: BlockData[], type: BlockType) =>
+  blocks.length < MAX_BLOCKS && (type !== 'ai' || blocks.every((block) => block.type !== 'ai'));
+
 export function createEditorStore(page: OwnerPage) {
   return createStore<EditorState>()((set, get) => {
     const edit = (change: (draft: PageDraft) => Partial<PageDraft>) =>
@@ -40,7 +44,10 @@ export function createEditorStore(page: OwnerPage) {
       updateBlock: (id, content) => editBlock(id, () => ({ content }) as Partial<BlockData>),
       toggleBlock: (id) => editBlock(id, ({ isVisible }) => ({ isVisible: !isVisible })),
       deleteBlock: (id) => edit(({ blocks }) => ({ blocks: blocks.filter((block) => block.id !== id) })),
-      restoreBlock: (block, index) => edit(({ blocks }) => (blocks.length < MAX_BLOCKS ? { blocks: blocks.toSpliced(index, 0, block) } : {})),
+      restoreBlock: (block, index) => {
+        const { blocks } = get().draft;
+        if (canAddBlock(blocks, block.type)) edit(() => ({ blocks: blocks.toSpliced(index, 0, block) }));
+      },
       moveBlock: (id, toIndex) => {
         const { blocks } = get().draft;
         const from = blocks.findIndex((block) => block.id === id);
