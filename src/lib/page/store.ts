@@ -11,6 +11,8 @@ type EditorState = Omit<OwnerPage, 'revision'> & {
   setTheme: (theme: Theme) => void;
   replaceDraft: (draft: PageDraft) => void;
   addBlock: <Type extends BlockType>(type: Type, content: BlockContent[Type]) => void;
+  /** Adds all of them, or none when they do not fit. */
+  addBlocks: (added: BlockData[]) => boolean;
   updateBlock: (id: string, content: BlockContent[BlockType]) => void;
   toggleBlock: (id: string) => void;
   deleteBlock: (id: string) => void;
@@ -46,6 +48,12 @@ export function createEditorStore(page: OwnerPage) {
       replaceDraft: (draft) => edit(() => draft),
       addBlock: (type, content) =>
         edit(({ blocks }) => ({ blocks: [...blocks, { id: crypto.randomUUID(), type, isVisible: true, content } as BlockData] })),
+      addBlocks: (added) => {
+        const { blocks } = get().draft;
+        if (blocks.length + added.length > MAX_BLOCKS) return false;
+        edit(() => ({ blocks: [...blocks, ...added] }));
+        return true;
+      },
       updateBlock: (id, content) => editBlock(id, () => ({ content }) as Partial<BlockData>),
       toggleBlock: (id) => editBlock(id, ({ isVisible }) => ({ isVisible: !isVisible })),
       deleteBlock: (id) => edit(({ blocks }) => ({ blocks: blocks.filter((block) => block.id !== id) })),

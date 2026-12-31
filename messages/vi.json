@@ -84,7 +84,7 @@
     "blocks": "Nội dung",
     "avatar": "Ảnh đại diện",
     "emptyPreview": "Nội dung bạn thêm sẽ hiện ở đây.",
-    "openForm": "Bạn đang sửa dở một mục. Bấm Lưu hoặc Hủy ở mục đó, rồi xuất bản.",
+    "openForm": "Bạn đang sửa dở một mục. Hoàn tất hoặc bấm Hủy ở đó, rồi xuất bản.",
     "leads": "Yêu cầu",
     "newLeads": "{count} yêu cầu mới"
   },
@@ -429,5 +429,45 @@
     "deleteWarning": "Xóa yêu cầu này? Cuộc trò chuyện cũng bị xóa. Không khôi phục được.",
     "deleteForGood": "Xóa hẳn",
     "keep": "Giữ lại"
+  },
+  "assistant": {
+    "title": "Tạo bằng AI",
+    "command": "Bạn muốn thêm gì?",
+    "placeholder": "Thêm bảng giá 3 gói chụp ảnh…",
+    "hint": "Ghi cả giá, số điện thoại và địa chỉ. AI để trống những gì bạn chưa nói tới.",
+    "examplesLabel": "Ví dụ, bấm để dùng thử:",
+    "examples": {
+      "prices": "Thêm bảng giá 3 gói: 2 triệu, 5 triệu và 9 triệu",
+      "questions": "Thêm 4 câu hỏi khách hay hỏi về giao hàng",
+      "about": "Viết đoạn giới thiệu: mình chụp ảnh cưới ở Đà Nẵng"
+    },
+    "create": "Tạo nháp",
+    "stop": "Dừng",
+    "working": "Đang soạn nháp…",
+    "drafts": "Bản nháp",
+    "check": "Đọc lại trước khi thêm. AI có thể viết sai.",
+    "incomplete": "Cần điền thêm",
+    "fill": "Điền tiếp",
+    "fillNamed": "Điền tiếp {name}",
+    "edit": "Sửa",
+    "editNamed": "Sửa {name}",
+    "remove": "Bỏ",
+    "removeNamed": "Bỏ {name}",
+    "finishFirst": "Điền và lưu các mục còn dở, hoặc bỏ chúng, rồi thêm vào trang.",
+    "add": "Thêm vào trang ({count})",
+    "added": "Đã thêm {count} mục vào cuối trang.",
+    "noRoom": "Trang chỉ còn chỗ cho {count} mục. Bỏ bớt trước khi thêm.",
+    "replaceTitle": "Thay các bản nháp đang có?",
+    "replaceBody": "Các bản nháp chưa thêm vào trang sẽ bị thay bằng bản mới.",
+    "replace": "Thay",
+    "keep": "Giữ bản này",
+    "problems": {
+      "limit": "Hôm nay bạn đã dùng hết 30 lượt tạo bằng AI. Bạn vẫn thêm nội dung bằng tay được.",
+      "failed": "Chưa tạo được bản nháp. Câu lệnh của bạn vẫn còn ở trên, bạn thử lại nhé.",
+      "unavailable": "Chưa tạo được bản nháp. Câu lệnh của bạn vẫn còn ở trên, bạn thử lại nhé.",
+      "picture": "AI chưa tạo được ảnh. Bấm Thêm nội dung, chọn Ảnh rồi tải ảnh của bạn lên.",
+      "ask_ai": "Bấm Thêm nội dung rồi chọn Hỏi AI để tạo mục này.",
+      "unclear": "Mình chưa hiểu bạn muốn thêm gì. Bạn viết cụ thể hơn nhé."
+    }
   }
 }

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { contentSchemas, tidyContent, type BlockContent } from '@/lib/page/blocks';
+import { contentSchemas, tidyContent, type BlockContent, type BlockType } from '@/lib/page/blocks';
 
 export const COMMAND_LIMIT = 1000;
 
@@ -19,10 +19,10 @@ export type DraftReply = { ok: true; blocks: BlockDraft[]; refused: DraftRefusal
 
 const ERRORS: Record<number, DraftError> = { 401: 'signed_out', 429: 'limit', 503: 'unavailable' };
 
-const issuesOf = ({ type, content }: { type: DraftType; content: unknown }) => contentSchemas[type].safeParse(content).error?.issues ?? [];
+const issuesOf = ({ type, content }: { type: BlockType; content: unknown }) => contentSchemas[type].safeParse(content).error?.issues ?? [];
 
 /** Paths the owner must fill in before the block can be added; '' stands for the whole block. */
-export const missingFields = (draft: BlockDraft) => issuesOf(draft).map(({ path }) => path.join('.'));
+export const missingFields = (draft: { type: BlockType; content: unknown }) => issuesOf(draft).map(({ path }) => path.join('.'));
 
 /** Empty fields are for the owner to fill in. Anything else that is wrong makes the draft unusable. */
 function isUsable(draft: { type: DraftType; content: unknown }) {

@@ -83,3 +83,19 @@ it('marks a published page as changed after an edit', () => {
   const { store } = setup();
   expect(store.getState().hasUnpublishedChanges).toBe(true);
 });
+
+it('adds several blocks at once, or none when they do not all fit', () => {
+  const { store, titles } = setup();
+  const two = ['C', 'D'].map((title) => ({ id: crypto.randomUUID(), type: 'link' as const, isVisible: true, content: content(title) }));
+  let changes = 0;
+  store.subscribe(() => changes++);
+  expect(store.getState().addBlocks(two)).toBe(true);
+  expect(titles()).toEqual(['A', 'B', 'C', 'D']);
+  expect(changes).toBe(1);
+
+  while (store.getState().draft.blocks.length < MAX_BLOCKS - 1) store.getState().addBlock('link', content('X'));
+  changes = 0;
+  expect(store.getState().addBlocks(two)).toBe(false);
+  expect(store.getState().draft.blocks).toHaveLength(MAX_BLOCKS - 1);
+  expect(changes).toBe(0);
+});
