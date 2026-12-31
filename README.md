@@ -16,6 +16,7 @@ The interface is in Vietnamese and English.
 - Real view and click counts for 7, 30 or 90 days. The owner's own visits and known bots are left out.
 - **Ask AI:** visitors ask questions and get answers taken only from the published page and up to 3 PDF files. Each answer names its source.
 - **Requests:** when a visitor wants to buy, the AI asks what the owner wants to know, one thing at a time. The visitor checks a summary and agrees before anything is sent. The owner reads it in an inbox and gets an email.
+- **Create with AI:** the owner describes what to add, such as a price list, and gets drafts to correct. Nothing is on the page before the owner adds it.
 - A QR code for the page address.
 - Pages made with the old browser-only version can be imported once after signing up.
 
@@ -36,7 +37,7 @@ make seed
 make web
 ```
 
-Ask AI needs one more service. Without it the app still works, and Ask AI blocks show their contact buttons only.
+The AI parts need one more service. Without it the app still works: Ask AI blocks show their contact buttons only, and Create with AI is hidden.
 
 ```bash
 cp ai/.env.example ai/.env
@@ -44,8 +45,8 @@ make ai
 ```
 
 - Put the same long random value in `AI_SERVICE_TOKEN` in both `.env.local` and `ai/.env`, and set `AI_SERVICE_URL` in `.env.local`.
-- For real answers, set `GEMINI_API_KEY` in `ai/.env`. Google may use what is sent on its free tier to improve its products, so use made-up data there.
-- To try the screens without a key, set `AI_FAKE_MODELS=true`. Every answer then says that it is a test.
+- For real AI, set `GEMINI_API_KEY` in `ai/.env`. Google may use what is sent on its free tier to improve its products, so use made-up data there.
+- To try the screens without a key, set `AI_FAKE_MODELS=true`. Every answer then says that it is a test, and drafts follow a few fixed patterns.
 
 Open http://localhost:3000. `make seed` prints the demo account. Emails sent by the local app arrive at http://127.0.0.1:54324, not in a real inbox.
 
@@ -75,6 +76,14 @@ Open http://localhost:3000. `make seed` prints the demo account. Emails sent by 
 3. Code then checks the answer: the sources must be real passages, and every price must appear in them. Code does not check that a price belongs to the right service; the evaluation has to show that. An answer that fails is replaced by "I'm not sure" and the contact buttons.
 
 A visitor can ask 20 questions a day and a page can receive 200. Conversations are deleted after 90 days.
+
+## How Create with AI drafts
+
+1. Only the command goes to the model, not the page. It is not stored or logged.
+2. Code empties every field with a number, phone number, email or address that the command does not contain. It cannot find an invented claim without a number, so the owner reads each draft first.
+3. A draft with something required missing has to be completed before it can be added.
+
+A page has 30 commands a day.
 
 Access rules live in the database ([supabase/migrations](supabase/migrations)), not only in the app.
 

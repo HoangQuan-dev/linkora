@@ -18,6 +18,7 @@ from linkora_ai.graph import Confirmation, Context, Reply, answer_question, open
 from linkora_ai.indexing import build_index, find_knowledge
 from linkora_ai.models import GeminiModels, Question, Turn
 
+from .drafts import DRAFT_TARGETS, draft_all
 from .pages import LONG_PAGE, PAGES, SEARCHES, ask_of, block_id
 
 HERE = Path(__file__).parent
@@ -33,6 +34,10 @@ def load_questions() -> list[dict]:
 
 def load_conversations() -> list[dict]:
     return _load("conversations.jsonl")
+
+
+def load_commands() -> list[dict]:
+    return _load("drafts.jsonl")
 
 
 def _load(name: str) -> list[dict]:
@@ -163,6 +168,7 @@ async def main() -> None:
         print("AI_FAKE_MODELS=true: this only tries the script. It says nothing about the answers.\n")
         pause = 0
 
+    drafts, removed = await draft_all(models, load_commands(), pause)
     owners = {name: str(uuid.uuid4()) for name in (*PAGES, "places")}
     with psycopg.connect(LOCAL_DATABASE, autocommit=True) as db:
         try:
@@ -183,16 +189,25 @@ async def main() -> None:
         print(f"{kind:8} {checks.count('ok')}/{len(checks)} (needs {target})")
     print(f"request  {requests}/{len(load_conversations())} (needs all)")
     print(f"search   {first}/{len(SEARCHES)} first, {found}/{len(SEARCHES)} among the parts the model reads")
+    for check, target in DRAFT_TARGETS.items():
+        print(f"drafts   {sum(row[check] for row in drafts)}/{len(drafts)} {check} (needs {target})")
+    print(f"drafts   code removed something from {removed} blocks")
     if is_fake:
         return
-    path = HERE / "results" / f"{date.today()}-{models.name}.csv"
+    write_results(rows, models.name)
+    write_results(drafts, f"{models.name}-drafts")
+    print("Now read these files and fill in person_check.")
+
+
+def write_results(rows: list[dict], name: str) -> None:
+    path = HERE / "results" / f"{date.today()}-{name}.csv"
     path.parent.mkdir(exist_ok=True)
     # The mark at the start lets Excel read Vietnamese
     with path.open("w", newline="", encoding="utf-8-sig") as file:
         writer = csv.DictWriter(file, rows[0])
         writer.writeheader()
         writer.writerows(rows)
-    print(f"\nNow read {path} and fill in person_check.")
+    print(f"\nWrote {path}")
 
 
 if __name__ == "__main__":
