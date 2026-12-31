@@ -3,7 +3,8 @@
 import { FileText, FileUp, LoaderCircle, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useState } from 'react';
-import { Button, buttonClass, IconButton } from '@/components/ui/Button';
+import { Button, IconButton } from '@/components/ui/Button';
+import { FileButton } from '@/components/ui/FileButton';
 import { Notice } from '@/components/ui/Notice';
 import { callAction } from '@/lib/page/call-action';
 import { addKnowledgeFile, getKnowledge, learnPage, removeKnowledgeFile } from '@/lib/page/knowledge';
@@ -138,25 +139,19 @@ export function AiKnowledge() {
 
       {knowledge && files.length < MAX_FILES && (
         <div className="flex flex-wrap items-center gap-3">
-          <label className={buttonClass('secondary', cn('has-focus-visible:outline-3 has-focus-visible:outline-link', busy ? 'opacity-60' : 'cursor-pointer'))}>
-            <FileUp className="size-5" aria-hidden />
-            {busy === 'uploading' ? t('uploading') : t('add')}
-            <input
-              type="file"
-              accept="application/pdf"
-              disabled={busy !== null}
-              className="sr-only"
-              onChange={(event) => {
-                const file = event.target.files?.[0];
-                event.target.value = '';
-                if (!file) return;
-                void run(async () => {
-                  const error = await addFile(pageId, file);
-                  return error && t(`errors.${error}`, { name: file.name });
-                }, 'uploading');
-              }}
-            />
-          </label>
+          <FileButton
+            icon={FileUp}
+            label={t(busy === 'uploading' ? 'uploading' : 'add')}
+            accept="application/pdf"
+            busy={busy === 'uploading'}
+            disabled={busy !== null}
+            onFiles={([file]) =>
+              run(async () => {
+                const error = await addFile(pageId, file);
+                return error && t(`errors.${error}`, { name: file.name });
+              }, 'uploading')
+            }
+          />
           <p className="text-sm text-muted">{t('limit')}</p>
         </div>
       )}

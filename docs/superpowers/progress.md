@@ -1,42 +1,36 @@
 # Tiến độ Linkora
 
-Tạm dừng lúc 09:06 ngày 31/12/2026, theo yêu cầu của Quan. Nhánh đang làm: `linkora-phase-3`.
+Cập nhật 31/12/2026. Phase 1, 2 và 3 đã xong trên nhánh `linkora-phase-3`.
 
 ## Trạng thái
 
 | Phần | Trạng thái |
 |---|---|
-| Phase 1: lưu, xuất bản, thống kê, giao diện mới | Xong, đã commit. Đã review độc lập và sửa hết lỗi nghiêm trọng, quan trọng |
-| Phase 2: 7 loại block, kéo thả, mẫu trang, tải ảnh | Code xong, đã commit (`25398eb`). Chưa review độc lập |
-| Phase 3, Task 1–4: database, service AI, kiểm tra giá, API | Code xong, đã commit (`869e5f5`, `ac08f6a`). Chưa review độc lập |
-| Phase 3, Task 5: khung chat và phần tài liệu cho AI | Code xong, **chưa commit**, còn 1 test đỏ |
-| Phase 3, Task 6: bộ 60 câu đánh giá AI | Chưa bắt đầu |
-| Chạy local để Quan xem UI/UX | Chưa làm |
+| Phase 1: lưu, xuất bản, thống kê, giao diện mới | Xong, đã review độc lập |
+| Phase 2: 7 loại block, kéo thả, mẫu trang, tải ảnh | Xong, đã review độc lập |
+| Phase 3: Hỏi AI | Xong, đã review độc lập. **Chưa chạy với Gemini thật** |
+| Phase 4: khách để lại yêu cầu | Chưa bắt đầu, chưa có plan |
 
 Chưa push, chưa mở PR, chưa deploy. Nhánh: `linkora-phase-1` → `linkora-phase-2` → `linkora-phase-3`; `main` chưa đổi.
 
-## Kết quả kiểm tra gần nhất
+## Kết quả kiểm tra
 
 | Kiểm tra | Kết quả |
 |---|---|
 | Unit test web | 120/120 |
 | Database (pgTAP) | 60/60 |
-| Service AI (pytest) | 76/76, dùng model giả |
-| Trình duyệt (Playwright) | 24/25 |
+| Service AI (pytest) | 120/120, dùng model giả |
+| Trình duyệt (Playwright) | 28/28, dùng model giả |
 | Lint, typecheck, build | Qua |
 
-- **Test đỏ:** `e2e/ai.spec.ts`, "the AI reads a PDF…". Màn hình báo `terms.pdf` không mở được. Nghi do file PDF tự viết trong test thiếu bảng `xref`; PDF tạo bằng thư viện đọc được trong pytest. Chưa xác nhận.
-- **Chưa kiểm với Gemini thật:** mới kiểm định dạng yêu cầu bằng máy chủ giả. Chất lượng câu trả lời chưa được đo.
-- **Chưa xem bằng mắt:** khung chat và phần "AI trả lời từ đâu?" trên điện thoại và máy tính.
+Chất lượng câu trả lời chưa được đo. Cách đo: `ai/evals/README.md`. Chưa thử trên Safari và điện thoại thật.
 
-## Việc tiếp theo, theo thứ tự
+## Việc tiếp theo
 
-1. Sửa hàm `pdf()` trong `e2e/ai.spec.ts` (thêm `xref`, `startxref`), chạy lại; nếu vẫn đỏ thì tìm lỗi ở `ai/linkora_ai/knowledge.py`.
-2. Chụp và chỉnh giao diện chat ở 375px và desktop. Commit `feat: let visitors ask AI on a page`.
-3. Thêm block Hỏi AI vào `scripts/seed-demo.mjs`; cập nhật README (cách chạy `make ai`, biến môi trường, giới hạn).
-4. Làm Task 6: 60 câu trên 3 trang, test tìm kiếm trên tài liệu dài, `make eval`.
-5. Review độc lập Phase 2 và Phase 3 (từ `af590ef`), sửa một lượt, rồi chạy skill `simplify`.
-6. Chạy cả web và AI ở local với dữ liệu demo, để nguyên cho Quan xem.
+1. Quan xem UI/UX ở local và góp ý.
+2. Quan điền khóa Gemini, chạy `make eval`, chấm cột `person_check`, ghi kết quả vào `ai/evals/README.md`.
+3. Sửa khóa SSH rồi push và mở PR.
+4. Viết plan Phase 4.
 
 ## Cần Quan làm
 
@@ -45,8 +39,6 @@ Chưa push, chưa mở PR, chưa deploy. Nhánh: `linkora-phase-1` → `linkora-
 
 ## Chạy lại
 
-Hai server web và AI đã tắt. Supabase local vẫn chạy trong Docker.
-
 ```bash
 make db     # nếu Docker đã tắt
 make seed   # dữ liệu demo, trang /u/lan-pham
@@ -54,11 +46,11 @@ make ai     # cửa sổ thứ nhất
 make web    # cửa sổ thứ hai, http://localhost:3000
 ```
 
-Script build và test trình duyệt: `.superpowers/sdd/2026-12-31-linkora-phase-1/e2e.sh` (cần service AI đang chạy).
+`make test-e2e` cần cả web và service AI đang chạy với `AI_FAKE_MODELS=true`.
 
 ## Quyết định đã tự chọn
 
-Phase 1 (chi tiết trong `.superpowers/sdd/2026-12-31-linkora-phase-1/progress.md`):
+Phase 1:
 - Bỏ xem trước kiểu tablet/desktop, dark mode riêng cho từng trang, bảng "giá trị theme hiện tại", và 3 thư viện framer-motion, react-colorful, react-qr-code.
 - Tên trang mới lấy từ phần đầu email. Chữ khó đọc trên nền tự đổi sang đen hoặc trắng.
 - Các lỗi review của Phase 1 được sửa trên nhánh Phase 2, vì vậy riêng nhánh Phase 1 chưa nên merge.
@@ -72,6 +64,9 @@ Phase 3 (phần đầu có trong plan):
 - Gọi embedding trực tiếp bằng thư viện Google, vì LangChain gửi kèm `task_type` mà `gemini-embedding-2` không nhận.
 - Câu trả lời cố định chỉ có tiếng Việt và tiếng Anh; ngôn ngữ khác nhận bản tiếng Anh.
 - Giới hạn ngày tính theo giờ Việt Nam. Tin nhắn bị lỗi vẫn tính vào giới hạn.
+- Khi nghi ngờ, bộ kiểm giá từ chối câu trả lời, nên đôi khi câu đúng cũng thành "không chắc".
+- Xuất bản bản mới thì khách không thấy lại các câu trả lời cũ, vì chúng có thể chứa giá cũ.
+- Đang sửa dở một mục thì chưa xuất bản được; phải bấm Lưu hoặc Hủy trước.
 
 ## Lỗi nhỏ đã biết, chưa sửa
 
@@ -81,3 +76,6 @@ Phase 3 (phần đầu có trong plan):
 - Đăng nhập lại giữa lúc xuất bản thì phải bấm Xuất bản lần nữa.
 - Ảnh đã tải lên nhưng không dùng không bị xóa. File PDF tải lên nhưng thêm vào trang thất bại cũng vậy.
 - Test database chưa kiểm việc đọc chéo giữa hai chủ trang cho blocks, page_versions, events.
+- Bộ kiểm giá không biết giá thuộc dịch vụ nào: hai dịch vụ cùng được trích nguồn mà bị đổi giá cho nhau thì không phát hiện được.
+- Giới hạn 20 câu dựa vào cookie; người cố ý phá có thể dùng hết 200 câu mỗi ngày của một trang. Cần chặn theo IP trước khi mở công khai.
+- Kéo thả đúng lúc đang lưu chưa có test riêng.

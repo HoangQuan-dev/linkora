@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { blockSchema, blockTitle, BLOCK_TYPES, contentSchemas, tidyContent, type BlockContent, type BlockData } from './blocks';
+import { blockTitle } from './block-title';
+import { blockSchema, BLOCK_TYPES, contentSchemas, tidyContent, type BlockContent, type BlockData } from './blocks';
 
 const button = { label: 'Đặt lịch', url: 'https://example.com/' };
 const picture = { url: 'https://example.com/a.webp', alt: 'Cô dâu và chú rể' };

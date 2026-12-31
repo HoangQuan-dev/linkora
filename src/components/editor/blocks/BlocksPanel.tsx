@@ -3,6 +3,7 @@
 import { Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import { Button } from '@/components/ui/Button';
 import { EMPTY_CONTENT, type BlockData, type BlockType } from '@/lib/page/blocks';
 import { MAX_BLOCKS } from '@/lib/page/schema';
@@ -20,7 +21,7 @@ export function BlocksPanel({ openBlocks, onOpen, onClose }: BlocksPanelProps) {
   const t = useTranslations('blocks');
   const nameOf = useBlockName();
   const blocks = useEditor((state) => state.draft.blocks);
-  const { addBlock, restoreBlock } = useEditor((state) => state);
+  const { addBlock, restoreBlock } = useEditor(useShallow(({ addBlock, restoreBlock }) => ({ addBlock, restoreBlock })));
   const [picking, setPicking] = useState(false);
   const [newType, setNewType] = useState<BlockType | null>(null);
   const [deleted, setDeleted] = useState<{ block: BlockData; index: number } | null>(null);

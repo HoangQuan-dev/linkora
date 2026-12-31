@@ -1,6 +1,6 @@
-import type { createServerSupabase } from '@/lib/supabase/server';
+import type { ServerSupabase } from '@/lib/supabase/server';
 
-export async function isOwnerOf(supabase: Awaited<ReturnType<typeof createServerSupabase>>, username: string) {
+export async function isOwnerOf(supabase: ServerSupabase, username: string) {
   const { data } = await supabase.auth.getUser();
   if (!data.user) return false;
   const { data: page } = await supabase.from('pages').select('username').maybeSingle();

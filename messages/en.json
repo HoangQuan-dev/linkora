@@ -243,7 +243,6 @@
     "itemDown": "Move {name} down",
     "itemRemove": "Remove {name}",
     "save": "Save",
-    "cancel": "Cancel",
     "required": "Fill this in.",
     "urlInvalid": "This address does not work yet. Enter a website, email or phone number.",
     "pictureRequired": "Add at least one picture.",

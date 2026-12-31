@@ -243,7 +243,6 @@
     "itemDown": "Đưa {name} xuống",
     "itemRemove": "Bỏ {name}",
     "save": "Lưu",
-    "cancel": "Hủy",
     "required": "Ô này cần có nội dung.",
     "urlInvalid": "Địa chỉ này chưa dùng được. Nhập trang web, email hoặc số điện thoại.",
     "pictureRequired": "Thêm ít nhất một ảnh.",

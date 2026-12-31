@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { blockTitle, EMPTY_CONTENT } from './blocks';
+import { blockTitle } from './block-title';
+import { EMPTY_CONTENT } from './blocks';
 import { emptyDraft, MAX_BLOCKS } from './schema';
 import { createEditorStore } from './store';
 

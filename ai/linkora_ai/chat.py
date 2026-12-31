@@ -20,6 +20,8 @@ HISTORY_MESSAGES = 6
 CONVERSATION_HOURS = 24
 
 TODAY = "(now() at time zone 'Asia/Ho_Chi_Minh')::date"
+CURRENT_CONVERSATION = f"""select id from conversations where page_id = %s and visitor_id = %s
+    and updated_at > now() - interval '{CONVERSATION_HOURS} hours' order by updated_at desc limit 1"""
 
 
 @dataclass(frozen=True)
@@ -71,11 +73,10 @@ async def read_messages(pool: AsyncConnectionPool, page_id: str, visitor_id: str
     """The conversation since the page was last published; older answers may name old prices."""
     async with pool.connection() as db:
         cursor = await db.execute(
-            f"""select role, content as text, kind, sources from messages where conversation_id = (
-                select id from conversations where page_id = %s and visitor_id = %s
-                    and updated_at > now() - interval '{CONVERSATION_HOURS} hours'
-                order by updated_at desc limit 1
-            ) and created_at > (select v.published_at from pages p join page_versions v on v.id = p.published_version_id where p.id = %s)
+            f"""select role, content as text, kind, sources from messages where conversation_id = ({CURRENT_CONVERSATION})
+                and created_at > (
+                    select v.published_at from pages p join page_versions v on v.id = p.published_version_id where p.id = %s
+                )
             order by id""",
             (page_id, visitor_id, page_id),
         )
@@ -92,11 +93,7 @@ async def _store(
             return False
         await db.execute("select pg_advisory_xact_lock(hashtextextended(%s, 1))", (visitor_id,))
         cursor = await db.execute(
-            f"""update conversations set updated_at = now() where id = (
-                select id from conversations where page_id = %s and visitor_id = %s
-                    and updated_at > now() - interval '{CONVERSATION_HOURS} hours'
-                order by updated_at desc limit 1
-            ) returning id""",
+            f"""update conversations set updated_at = now() where id = ({CURRENT_CONVERSATION}) returning id""",
             (page.id, visitor_id),
         )
         conversation = await cursor.fetchone()

@@ -3,6 +3,8 @@ import { cookies } from 'next/headers';
 import { env } from '@/lib/env';
 import type { Database } from './database.types';
 
+export type ServerSupabase = Awaited<ReturnType<typeof createServerSupabase>>;
+
 export async function createServerSupabase() {
   const cookieStore = await cookies();
   return createServerClient<Database>(env.supabaseUrl, env.supabaseAnonKey, {

@@ -17,6 +17,7 @@ type BlockFormProps<Type extends BlockType> = {
 
 export function BlockForm<Type extends BlockType>({ type, initial, onSave, onCancel }: BlockFormProps<Type>) {
   const t = useTranslations('blocks');
+  const common = useTranslations('common');
   const form = useRef<HTMLFormElement>(null);
   const [content, setContent] = useState(initial);
   const [invalidPaths, setInvalidPaths] = useState<string[]>([]);
@@ -69,7 +70,7 @@ export function BlockForm<Type extends BlockType>({ type, initial, onSave, onCan
           {t('save')}
         </Button>
         <Button variant="secondary" onClick={onCancel}>
-          {t('cancel')}
+          {common('cancel')}
         </Button>
       </div>
     </form>

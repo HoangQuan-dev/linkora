@@ -1,10 +1,13 @@
+import dynamic from 'next/dynamic';
 import { ChevronDown } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { getDisplayUrl, getIconForUrl } from '@/lib/links';
 import type { BlockContent, BlockData } from '@/lib/page/blocks';
 import type { Theme } from '@/lib/page/schema';
-import { AiChat } from './AiChat';
 import { accentStyle, ActionButton, Card, PageLink } from './block-parts';
+
+// Most pages have no AI block, so they do not load its code
+const AiChat = dynamic(() => import('./AiChat').then((module) => module.AiChat));
 import { LinkIcon } from './LinkIcon';
 
 type ViewProps<Content> = { content: Content; theme: Theme };

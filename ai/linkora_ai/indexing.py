@@ -115,14 +115,14 @@ async def _read_files(
 
 
 async def _download(client: httpx.AsyncClient, url: str) -> bytes:
-    data = b""
+    data = bytearray()
     async with client.stream("GET", url) as response:
         response.raise_for_status()
         async for part in response.aiter_bytes():
             data += part
             if len(data) > MAX_FILE_BYTES:
                 raise PdfError("too_long")
-    return data
+    return bytes(data)
 
 
 async def _finish(

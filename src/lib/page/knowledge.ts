@@ -3,10 +3,8 @@
 import { after } from 'next/server';
 import { z } from 'zod';
 import { callAiService, isAiConfigured } from '@/lib/ai/service';
-import { createServerSupabase } from '@/lib/supabase/server';
+import { createServerSupabase, type ServerSupabase } from '@/lib/supabase/server';
 import type { ActionResult, Knowledge, KnowledgeFile } from './types';
-
-type Supabase = Awaited<ReturnType<typeof createServerSupabase>>;
 
 const BUCKET = 'knowledge-files';
 const LINK_SECONDS = 600;
@@ -31,10 +29,11 @@ export async function getKnowledge(pageId: string): Promise<ActionResult<Knowled
     const versionId = page.data?.published_version_id;
     if (!isAiConfigured) return 'off';
     if (!versionId) return 'unpublished';
-    const version = await supabase.from('page_versions').select('snapshot').eq('id', versionId).single();
-    const { blocks } = (version.data?.snapshot ?? { blocks: [] }) as { blocks: { type: string }[] };
-    if (blocks.every((block) => block.type !== 'ai')) return 'unpublished';
-    if (index.data?.version_id !== versionId) return 'outdated';
+    if (index.data?.version_id !== versionId) {
+      const version = await supabase.from('page_versions').select('snapshot').eq('id', versionId).single();
+      const { blocks } = (version.data?.snapshot ?? { blocks: [] }) as { blocks: { type: string }[] };
+      return blocks.some((block) => block.type === 'ai') ? 'outdated' : 'unpublished';
+    }
     const isStuck = index.data.status === 'indexing' && Date.now() - Date.parse(index.data.updated_at) > STUCK_MS;
     return isStuck ? 'failed' : (index.data.status as Knowledge['state']);
   }
@@ -44,15 +43,16 @@ export async function getKnowledge(pageId: string): Promise<ActionResult<Knowled
 /** Starts after the reply is sent, so nobody waits for it. */
 export async function learnPage(pageId: string): Promise<void> {
   if (!isAiConfigured || !z.uuid().safeParse(pageId).success) return;
-  const supabase = await createServerSupabase();
-  // Only the owner sees this row
-  const { data: page } = await supabase.from('pages').select('published_version_id').eq('id', pageId).maybeSingle();
-  if (!page?.published_version_id) return;
-  const files = await createLinks(supabase, pageId);
-  after(() => callAiService('/v1/index', INDEX_TIMEOUT_MS, { pageId, files }));
+  after(async () => {
+    const supabase = await createServerSupabase();
+    // Only the owner sees this row
+    const { data: page } = await supabase.from('pages').select('published_version_id').eq('id', pageId).maybeSingle();
+    if (!page?.published_version_id) return;
+    await callAiService('/v1/index', INDEX_TIMEOUT_MS, { pageId, files: await createLinks(supabase, pageId) });
+  });
 }
 
-async function createLinks(supabase: Supabase, pageId: string) {
+async function createLinks(supabase: ServerSupabase, pageId: string) {
   const { data: files } = await supabase.from('knowledge_files').select('id, path').eq('page_id', pageId);
   if (!files?.length) return [];
   const { data: links } = await supabase.storage.from(BUCKET).createSignedUrls(files.map(({ path }) => path), LINK_SECONDS);
