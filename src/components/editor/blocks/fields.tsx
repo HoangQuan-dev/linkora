@@ -260,23 +260,7 @@ function AiFields({ content, update, errorAt }: FieldsProps<BlockContent['ai']>)
         onChange={(event) => update(() => ({ greeting: event.target.value }))}
       />
       <ListHeading title={t('suggestions')} hint={t('suggestionsHint')} />
-      <ItemList
-        items={content.suggestions}
-        name={t('question')}
-        max={BLOCK_LIMITS.suggestions}
-        newItem={{ question: '' }}
-        onChange={(change) => update(({ suggestions }) => ({ suggestions: change(suggestions) }))}
-      >
-        {(item, index, set) => (
-          <TextField
-            label={t('question')}
-            value={item.question}
-            maxLength={BLOCK_LIMITS.question}
-            error={errorAt(`suggestions.${index}.question`)}
-            onChange={(event) => set({ question: event.target.value })}
-          />
-        )}
-      </ItemList>
+      <QuestionList path="suggestions" name={t('question')} content={content} update={update} errorAt={errorAt} />
       <LeadQuestions content={content} update={update} errorAt={errorAt} />
       <ListHeading title={t('contacts')} hint={t('contactsHint')} />
       <ItemList
@@ -293,10 +277,27 @@ function AiFields({ content, update, errorAt }: FieldsProps<BlockContent['ai']>)
   );
 }
 
-function LeadQuestions({ content, update, errorAt }: Pick<FieldsProps<BlockContent['ai']>, 'content' | 'update' | 'errorAt'>) {
+type AiPartProps = Pick<FieldsProps<BlockContent['ai']>, 'content' | 'update' | 'errorAt'>;
+
+function QuestionList({ path, name, content, update, errorAt }: AiPartProps & { path: 'suggestions' | 'leadQuestions'; name: string }) {
+  return (
+    <ItemList items={content[path]} name={name} max={BLOCK_LIMITS[path]} newItem={{ question: '' }} onChange={(change) => update((current) => ({ [path]: change(current[path]) }))}>
+      {(item, index, set) => (
+        <TextField
+          label={name}
+          value={item.question}
+          maxLength={BLOCK_LIMITS.question}
+          error={errorAt(`${path}.${index}.question`)}
+          onChange={(event) => set({ question: event.target.value })}
+        />
+      )}
+    </ItemList>
+  );
+}
+
+function LeadQuestions({ content, update, errorAt }: AiPartProps) {
   const t = useTranslations();
   const [replacement, setReplacement] = useState<TemplateName | null>(null);
-  const name = t('blocks.leadQuestion');
 
   function fill(preset: TemplateName) {
     const questions = t(`blocks.leadPresets.${preset}`).split('\n');
@@ -315,23 +316,7 @@ function LeadQuestions({ content, update, errorAt }: Pick<FieldsProps<BlockConte
           </Button>
         ))}
       </div>
-      <ItemList
-        items={content.leadQuestions}
-        name={name}
-        max={BLOCK_LIMITS.leadQuestions}
-        newItem={{ question: '' }}
-        onChange={(change) => update(({ leadQuestions }) => ({ leadQuestions: change(leadQuestions) }))}
-      >
-        {(item, index, set) => (
-          <TextField
-            label={name}
-            value={item.question}
-            maxLength={BLOCK_LIMITS.question}
-            error={errorAt(`leadQuestions.${index}.question`)}
-            onChange={(event) => set({ question: event.target.value })}
-          />
-        )}
-      </ItemList>
+      <QuestionList path="leadQuestions" name={t('blocks.leadQuestion')} content={content} update={update} errorAt={errorAt} />
       {replacement && (
         <Dialog title={t('blocks.replaceQuestions')} onClose={() => setReplacement(null)}>
           <p>{t('blocks.replaceQuestionsBody')}</p>

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { MESSAGE_LIMIT } from '@/lib/ai/chat-reply';
+import { MESSAGE_LIMIT, usernameSchema } from '@/lib/ai/chat-reply';
 import { callAiService } from '@/lib/ai/service';
 import { isFromThisSite, keepVisitorId, readVisitorId } from '@/lib/ai/visitor';
 import { isOwnerOf } from '@/lib/page/is-owner';
@@ -7,7 +7,6 @@ import { createServerSupabase } from '@/lib/supabase/server';
 
 export const maxDuration = 30;
 
-const usernameSchema = z.string().min(1).max(30);
 const messageSchema = z.object({ username: usernameSchema, message: z.string().trim().min(1).max(MESSAGE_LIMIT), startLead: z.boolean().default(false) });
 
 /** Whether the AI can answer now, and the visitor's conversation so far. */

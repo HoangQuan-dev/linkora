@@ -11,28 +11,32 @@ type LeadSummaryProps = {
   confirmation: ChatConfirmation;
   username: string;
   theme: Theme;
-  /** False when the summary was already there as the page opened. */
+  /** Whether the keyboard moves here when the summary appears. */
   takesFocus: boolean;
   /** While a message is answered, which may change the summary. */
   disabled: boolean;
+  /** True while the decision is on its way. */
+  onSending: (isSending: boolean) => void;
   onDone: (decision: ChatDecision) => void;
 };
 
 /** What will be sent to the owner. Nothing is sent before the visitor agrees. */
-export function LeadSummary({ confirmation, username, theme, takesFocus, disabled, onDone }: LeadSummaryProps) {
+export function LeadSummary({ confirmation, username, theme, takesFocus, disabled, onSending, onDone }: LeadSummaryProps) {
   const t = useTranslations('chat.lead');
   const [sending, setSending] = useState<'agree' | 'cancel' | null>(null);
   const [hasFailed, setHasFailed] = useState(false);
   const section = useRef<HTMLElement>(null);
   const titleId = useId();
 
+  const [focusAtStart] = useState(takesFocus);
   useEffect(() => {
-    if (takesFocus) section.current?.focus();
-  }, [takesFocus]);
+    if (focusAtStart) section.current?.focus();
+  }, [focusAtStart]);
 
   async function decide(agree: boolean) {
     setSending(agree ? 'agree' : 'cancel');
     setHasFailed(false);
+    onSending(true);
     try {
       const response = await fetch('/api/chat/confirm', {
         method: 'POST',
@@ -44,6 +48,7 @@ export function LeadSummary({ confirmation, username, theme, takesFocus, disable
       setHasFailed(true);
       setSending(null);
     }
+    onSending(false);
   }
 
   const details = [

@@ -41,6 +41,7 @@ const picture = { url: `${process.env.NEXT_PUBLIC_SITE_URL}/samples/photo.svg`, 
 
 let page = check(await supabase.from('pages').select('id, revision').maybeSingle());
 page ??= check(await supabase.from('pages').insert({ owner_id: user.id, title: 'Lan Phạm', theme }).select('id, revision').single());
+const ask = ['Bạn muốn chụp dịp gì?', 'Bạn dự định chụp ngày nào?', 'Bạn muốn chụp ở đâu?'];
 const revision = check(await supabase.rpc('save_draft', {
   p_page_id: page.id,
   p_expected_revision: page.revision,
@@ -57,7 +58,7 @@ const revision = check(await supabase.rpc('save_draft', {
         title: 'Hỏi về dịch vụ của Lan', greeting: 'Chào bạn! Bạn muốn biết gì về dịch vụ chụp ảnh của Lan?',
         suggestions: [{ question: 'Gói cưới Cơ bản giá bao nhiêu?' }, { question: 'Lan có đi chụp ở tỉnh khác không?' }],
         contacts: [{ label: 'Nhắn Zalo cho Lan', url: 'https://zalo.me/0900000000' }],
-        leadQuestions: [{ question: 'Bạn muốn chụp dịp gì?' }, { question: 'Bạn dự định chụp ngày nào?' }, { question: 'Bạn muốn chụp ở đâu?' }],
+        leadQuestions: ask.map((question) => ({ question })),
       }),
       block('image', { images: [picture, picture, picture, picture] }),
       block('faq', {
@@ -79,7 +80,6 @@ check(await supabase.from('pages').update({ username: DEMO.username }).eq('id', 
 check(await supabase.rpc('publish_page', { p_page_id: page.id, p_expected_revision: revision }));
 
 // Only the AI service may save requests, so these go straight into the local database
-const ask = ['Bạn muốn chụp dịp gì?', 'Bạn dự định chụp ngày nào?', 'Bạn muốn chụp ở đâu?'];
 const requests = [
   { name: 'Ngọc Mai', contact: '0900 000 001', status: 'new', hours: 2, answers: ['Chụp ảnh cưới, gói Cơ bản', 'Thứ bảy 20/3', 'Bán đảo Sơn Trà'] },
   { name: null, contact: 'gia.dinh.bao@example.com', status: 'contacted', hours: 27, answers: ['Chụp gia đình 5 người', 'Cuối tháng này', 'Biển Mỹ Khê'] },

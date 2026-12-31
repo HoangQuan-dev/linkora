@@ -6,7 +6,9 @@ import httpx
 import pytest
 from conftest import DATABASE_URL, SERVICE, service, snapshot
 
+from linkora_ai.chat import Message, Service, _respond, chat
 from linkora_ai.config import Settings
+from linkora_ai.fake_models import FakeModels
 from linkora_ai.main import create_app
 
 TOKEN = "test-token-for-the-local-service"
@@ -269,3 +271,87 @@ async def test_strangers_cannot_confirm_or_send_email(app):
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app), base_url="http://ai") as stranger:
         for path in ("/v1/chat/confirm", "/v1/leads/notify"):
             assert (await stranger.post(path, json={})).status_code == 401
+
+
+class Interrupted(FakeModels):
+    """Waits inside one step until the test lets it go on, or fails there."""
+
+    def __init__(self, step, fails=False):
+        self.reached, self.released = asyncio.Event(), asyncio.Event()
+
+        async def run(*args):
+            self.reached.set()
+            if fails:
+                raise RuntimeError("The model is down")
+            await self.released.wait()
+            return await getattr(FakeModels, step)(self, *args)
+
+        setattr(self, step, run)
+
+
+@pytest.mark.parametrize("step", ["route", "details", "answer"])
+@pytest.mark.parametrize("problem", ["error", "timeout"])
+async def test_a_failed_message_leaves_the_summary_as_it_was(app, customer, page, models, step, problem):
+    confirmation = await customer.reach_summary()
+    app.state.models = Interrupted(step, fails=problem == "error")
+    if problem == "error":
+        await customer.say("Gói cưới giá bao nhiêu?")
+    else:
+        with pytest.raises(TimeoutError):
+            async with asyncio.timeout(0.3):
+                service = Service(app.state.pool, app.state.graph, app.state.models)
+                await _respond(service, Message(page.username, customer.id, "Gói cưới giá bao nhiêu?", False, False))
+    app.state.models = models
+    assert (await customer.history())["confirmation"]["id"] == confirmation
+    assert (await customer.decide(confirmation))["result"] == "sent"
+    assert page.value(LEADS) == 1
+
+
+async def test_a_message_and_an_agreement_at_once_give_one_request(app, customer, page):
+    confirmation = await customer.reach_summary()
+    app.state.models = Interrupted("details")
+    message = asyncio.create_task(customer.say("đổi sang ngày 25"))
+    await app.state.models.reached.wait()
+    decision = asyncio.create_task(customer.decide(confirmation))
+    await asyncio.sleep(0.2)
+    app.state.models.released.set()
+    changed = (await message)["confirmation"]
+    assert (await decision)["result"] == "expired"
+    assert (await customer.decide(changed["id"]))["result"] == "sent"
+    assert (await customer.history())["confirmation"] is None
+    assert page.value("select jsonb_agg(answers -> 0 ->> 'answer') from leads where page_id = %(page)s") == ["ngày 25"]
+
+
+async def test_agreeing_and_cancelling_at_once_tell_the_truth(customer, page):
+    confirmation = await customer.reach_summary()
+    results = [
+        decided["result"] for decided in await asyncio.gather(customer.decide(confirmation), customer.decide(confirmation, agree=False))
+    ]
+    assert results == (["sent", "sent"] if page.value(LEADS) else ["expired", "cancelled"])
+
+
+async def test_only_the_visible_part_of_the_conversation_is_shared(client, customer, page):
+    await customer.say("Chuyện này trước khi xuất bản lại")
+    published_at = page.publish(snapshot(ask=["Ngày chụp?"])) and page.value(
+        "select max(published_at) from page_versions where page_id = %(page)s"
+    )
+    await client.post("/v1/index", json={"pageId": page.id, "files": []})
+    await customer.decide(await customer.reach_summary())
+    assert page.value("select shared_from from leads where page_id = %(page)s") == published_at
+
+
+async def test_closing_the_page_does_not_break_off_an_answer(app, customer, page):
+    confirmation = await customer.reach_summary()
+    app.state.models = Interrupted("details")
+    service = Service(app.state.pool, app.state.graph, app.state.models)
+
+    async def read():
+        async for _ in chat(service, Message(page.username, customer.id, "đổi sang ngày 25", False, False), 20):
+            pass
+
+    reading = asyncio.create_task(read())
+    await app.state.models.reached.wait()
+    reading.cancel()
+    app.state.models.released.set()
+    assert (await customer.decide(confirmation))["result"] == "expired"
+    assert (await customer.history())["confirmation"]["items"][0]["answer"] == "ngày 25"

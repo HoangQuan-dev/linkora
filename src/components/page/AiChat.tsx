@@ -19,6 +19,7 @@ export function AiChat({ content, theme, username }: AiChatProps) {
   const [asked, setAsked] = useState<string | null>(null);
   const [error, setError] = useState<ChatError | 'expired' | null>(null);
   const [confirmation, setConfirmation] = useState<ChatConfirmation | null>(null);
+  const [isDeciding, setIsDeciding] = useState(false);
   const [hasWritten, setHasWritten] = useState(false);
   const log = useRef<HTMLDivElement>(null);
 
@@ -45,7 +46,7 @@ export function AiChat({ content, theme, username }: AiChatProps) {
   }, [messages, asked]);
 
   async function send(question: string, startLead = false) {
-    if (!question || asked || !username) return;
+    if (!question || asked || isDeciding || !username) return;
     setHasWritten(true);
     setAsked(question);
     if (!startLead) setText('');
@@ -78,7 +79,17 @@ export function AiChat({ content, theme, username }: AiChatProps) {
   }
 
   const summary = confirmation && username && (
-    <LeadSummary key={confirmation.id} confirmation={confirmation} username={username} theme={theme} takesFocus={hasWritten} disabled={asked !== null} onDone={closeRequest} />
+    <LeadSummary
+      key={confirmation.id}
+      confirmation={confirmation}
+      username={username}
+      theme={theme}
+      // Not on a page just opened, and not away from someone who is typing
+      takesFocus={hasWritten && !text}
+      disabled={asked !== null}
+      onSending={setIsDeciding}
+      onDone={closeRequest}
+    />
   );
 
   return (
@@ -141,7 +152,7 @@ export function AiChat({ content, theme, username }: AiChatProps) {
               <button
                 type="submit"
                 aria-label={t('send')}
-                disabled={!text.trim() || asked !== null}
+                disabled={!text.trim() || asked !== null || isDeciding}
                 className="flex size-12 shrink-0 items-center justify-center rounded-lg focus-visible:outline-current disabled:opacity-50"
                 style={accentStyle(theme)}
               >

@@ -2,7 +2,7 @@
 
 import { z } from 'zod';
 import { createServerSupabase } from '@/lib/supabase/server';
-import { LEAD_STATUSES, type ActionResult, type Lead, type LeadMessage, type LeadStatus } from './types';
+import { fail, LEAD_STATUSES, type ActionResult, type Lead, type LeadMessage, type LeadStatus } from './types';
 
 // The database rules show owners their own requests only
 
@@ -10,8 +10,6 @@ const PAGE_SIZE = 20;
 const idSchema = z.uuid();
 const statusSchema = z.enum(LEAD_STATUSES);
 const pagesSchema = z.number().int().min(1).max(45);
-
-const fail = (error: 'invalid' | 'unavailable') => ({ ok: false, error }) as const;
 
 /** The newest requests, `pages` times 20 of them. */
 export async function listLeads(pageId: string, status: LeadStatus | null, pages: number): Promise<ActionResult<{ leads: Lead[]; hasMore: boolean }>> {

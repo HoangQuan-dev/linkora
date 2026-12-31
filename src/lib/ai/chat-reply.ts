@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 export const MESSAGE_LIMIT = 1000;
+export const usernameSchema = z.string().min(1).max(30);
 
 const sourceSchema = z.object({ title: z.string(), blockId: z.string().nullable(), pageNumber: z.number().nullable() });
 const kindSchema = z.enum(['answer', 'unsure', 'contact', 'lead']);

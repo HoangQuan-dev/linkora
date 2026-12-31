@@ -218,3 +218,58 @@ test('signing in keeps the way to the inbox', async ({ page }) => {
   await page.getByRole('dialog').getByRole('button', { name: 'Sign in', exact: true }).click();
   await expect(page.getByText('Add an Ask AI block')).toBeVisible();
 });
+
+test('writing waits while a request is being sent, and typing is not interrupted', async ({ page, browser }) => {
+  const username = newUsername();
+  await publishWithAi(page, username);
+  const visitor = await visit(browser, username);
+  await visitor.getByRole('button', { name: 'Leave a request' }).click();
+  await expect(log(visitor).getByText('What do you need from')).toBeVisible();
+  await say(visitor, 'Photos');
+  let letGo = () => {};
+  const hold = async (url: string) => {
+    const gate = new Promise<void>((resolve) => (letGo = resolve));
+    await visitor.route(url, async (route) => {
+      await gate;
+      await route.continue();
+    });
+  };
+  await hold('/api/chat');
+  await question(visitor).fill('Mai, 0901 234 567');
+  await question(visitor).press('Enter');
+  await question(visitor).fill('change to June');
+  letGo();
+  await expect(summary(visitor)).toBeVisible();
+  await expect(question(visitor)).toBeFocused();
+
+  await hold('/api/chat/confirm');
+  await visitor.getByRole('button', { name: 'Agree and send' }).click();
+  await expect(visitor.getByRole('button', { name: 'Send', exact: true })).toBeDisabled();
+  await question(visitor).press('Enter');
+  letGo();
+  await expect(log(visitor).getByText('Your request was sent')).toBeVisible();
+  await expect(question(visitor)).toHaveValue('change to June');
+});
+
+test('a slow status change does not touch the request opened after it', async ({ page }) => {
+  await signUp(page);
+  const username = newUsername();
+  await publishAs(page, username);
+  runSql(`insert into leads (page_id, confirmation_id, answers, name, contact, emailed_at)
+    select id, gen_random_uuid(), '[]', name, '0901234567', now() from pages, (values ('Anna'), ('Bella')) as people (name) where username = '${username}'`);
+  await page.goto('/?section=leads');
+  await inbox(page).getByRole('button', { name: /Anna/ }).click();
+  let letGo = () => {};
+  const gate = new Promise<void>((resolve) => (letGo = resolve));
+  await page.route('**/*', async (route) => {
+    if (route.request().method() === 'POST') await gate;
+    await route.continue();
+  });
+  await page.getByRole('dialog').getByRole('button', { name: 'Contacted' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Close', exact: true }).click();
+  await inbox(page).getByRole('button', { name: /Bella/ }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete' }).click();
+  letGo();
+  await expect(inbox(page).locator('button', { hasText: 'Anna' })).toContainText('Contacted');
+  await expect(page.getByRole('dialog', { name: 'Bella' }).getByRole('button', { name: 'Delete for good' })).toBeVisible();
+});

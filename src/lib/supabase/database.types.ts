@@ -65,14 +65,14 @@ isOneToOne: false
                   ]
                 },"conversations": {
                   Row: {
-                    "created_at": string,"id": string,"page_id": string,"updated_at": string,"visitor_id": string
+                    "busy_until": string | null,"created_at": string,"id": string,"page_id": string,"updated_at": string,"visitor_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: string,"page_id": string,"updated_at"?: string,"visitor_id": string
+                    "busy_until"?: string | null,"created_at"?: string,"id"?: string,"page_id": string,"updated_at"?: string,"visitor_id": string
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"page_id"?: string,"updated_at"?: string,"visitor_id"?: string
+                    "busy_until"?: string | null,"created_at"?: string,"id"?: string,"page_id"?: string,"updated_at"?: string,"visitor_id"?: string
                   }
                   Relationships: [
                     {
@@ -177,14 +177,14 @@ isOneToOne: false
                   ]
                 },"leads": {
                   Row: {
-                    "answers": NonNullable<Json>,"confirmation_id": string,"consented_at": string,"contact": string,"conversation_id": string | null,"email_attempts": number,"email_tried_at": string | null,"emailed_at": string | null,"id": string,"name": string | null,"page_id": string,"status": string
+                    "answers": NonNullable<Json>,"confirmation_id": string,"consented_at": string,"contact": string,"conversation_id": string | null,"email_attempts": number,"email_tried_at": string | null,"emailed_at": string | null,"id": string,"name": string | null,"page_id": string,"shared_from": string,"status": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "answers": NonNullable<Json>,"confirmation_id": string,"consented_at"?: string,"contact": string,"conversation_id"?: string | null,"email_attempts"?: number,"email_tried_at"?: string | null,"emailed_at"?: string | null,"id"?: string,"name"?: string | null,"page_id": string,"status"?: string
+                    "answers": NonNullable<Json>,"confirmation_id": string,"consented_at"?: string,"contact": string,"conversation_id"?: string | null,"email_attempts"?: number,"email_tried_at"?: string | null,"emailed_at"?: string | null,"id"?: string,"name"?: string | null,"page_id": string,"shared_from"?: string,"status"?: string
                   }
                   Update: {
-                    "answers"?: NonNullable<Json>,"confirmation_id"?: string,"consented_at"?: string,"contact"?: string,"conversation_id"?: string | null,"email_attempts"?: number,"email_tried_at"?: string | null,"emailed_at"?: string | null,"id"?: string,"name"?: string | null,"page_id"?: string,"status"?: string
+                    "answers"?: NonNullable<Json>,"confirmation_id"?: string,"consented_at"?: string,"contact"?: string,"conversation_id"?: string | null,"email_attempts"?: number,"email_tried_at"?: string | null,"emailed_at"?: string | null,"id"?: string,"name"?: string | null,"page_id"?: string,"shared_from"?: string,"status"?: string
                   }
                   Relationships: [
                     {

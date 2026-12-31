@@ -1,6 +1,6 @@
 import { after } from 'next/server';
 import { z } from 'zod';
-import { decisionSchema } from '@/lib/ai/chat-reply';
+import { decisionSchema, usernameSchema } from '@/lib/ai/chat-reply';
 import { callAiService } from '@/lib/ai/service';
 import { isFromThisSite, readVisitorId } from '@/lib/ai/visitor';
 import { isOwnerOf } from '@/lib/page/is-owner';
@@ -8,7 +8,7 @@ import { createServerSupabase } from '@/lib/supabase/server';
 
 export const maxDuration = 60;
 
-const bodySchema = z.object({ username: z.string().min(1).max(30), confirmationId: z.uuid(), agree: z.boolean() });
+const bodySchema = z.object({ username: usernameSchema, confirmationId: z.uuid(), agree: z.boolean() });
 
 /** The visitor agrees to send their request, or cancels it. */
 export async function POST(request: Request) {

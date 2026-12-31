@@ -4,6 +4,7 @@ import asyncio
 import json
 import logging
 from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from dataclasses import asdict, dataclass
 
 from langgraph.graph.state import CompiledStateGraph
@@ -20,6 +21,8 @@ PAGE_LIMIT = 200
 # Earlier messages the model sees, and how long a conversation goes on
 HISTORY_MESSAGES = 6
 CONVERSATION_HOURS = 24
+# Longer than one answer may take; only matters when the service stopped halfway
+BUSY_SECONDS = 60
 
 TODAY = "(now() at time zone 'Asia/Ho_Chi_Minh')::date"
 CURRENT_CONVERSATION = f"""select id from conversations where page_id = %s and visitor_id = %s
@@ -93,31 +96,53 @@ async def _find_conversation(pool: AsyncConnectionPool, page_id: str, visitor_id
     return str(row["id"]) if row else None
 
 
-async def read_messages(pool: AsyncConnectionPool, page_id: str, visitor_id: str) -> list[dict]:
+@asynccontextmanager
+async def _one_at_a_time(pool: AsyncConnectionPool, conversation_id: str) -> AsyncIterator[None]:
+    """A decision and a message at once would each work on an old copy of the request."""
+    take = f"""update conversations set busy_until = clock_timestamp() + interval '{BUSY_SECONDS} seconds'
+        where id = %s and (busy_until is null or busy_until < clock_timestamp()) returning busy_until"""
+    async with asyncio.timeout(BUSY_SECONDS * 2) as waiting:
+        while True:
+            async with pool.connection() as db:
+                taken = await (await db.execute(take, (conversation_id,))).fetchone()
+            if taken:
+                break
+            await asyncio.sleep(0.1)
+        waiting.reschedule(None)
+        try:
+            yield
+        finally:
+            async with pool.connection() as db:
+                await db.execute(
+                    "update conversations set busy_until = null where id = %s and busy_until = %s", (conversation_id, taken["busy_until"])
+                )
+
+
+async def read_messages(pool: AsyncConnectionPool, page_id: str, conversation_id: str) -> list[dict]:
     """The conversation since the page was last published; older answers may name old prices."""
     async with pool.connection() as db:
         cursor = await db.execute(
-            f"""select role, content as text, kind, sources from messages where conversation_id = ({CURRENT_CONVERSATION})
+            """select role, content as text, sources from messages where conversation_id = %s
                 and created_at > (
                     select v.published_at from pages p join page_versions v on v.id = p.published_version_id where p.id = %s
                 )
             order by id""",
-            (page_id, visitor_id, page_id),
+            (conversation_id, page_id),
         )
         return await cursor.fetchall()
 
 
-async def _store(pool: AsyncConnectionPool, model: str, page: Page, context: Context, question: Question, reply: Reply) -> bool:
+async def _store(context: Context, question: Question, reply: Reply) -> bool:
     """Keeps the exchange. False when the page was published again meanwhile, so the answer may be out of date."""
     conversation_id = context.conversation_id
-    async with pool.connection() as db:
-        cursor = await db.execute("select 1 from pages where id = %s and published_version_id = %s", (page.id, page.version_id))
+    async with context.pool.connection() as db:
+        cursor = await db.execute("select 1 from pages where id = %s and published_version_id = %s", (context.page_id, context.version_id))
         if await cursor.fetchone() is None:
             return False
         await db.execute("select pg_advisory_xact_lock(hashtextextended(%s, 1))", (conversation_id,))
         cursor = await db.execute("select 1 from messages where conversation_id = %s limit 1", (conversation_id,))
         if await cursor.fetchone() is None and not context.is_owner:
-            await db.execute("insert into events (page_id, type) values (%s, 'chat')", (page.id,))
+            await db.execute("insert into events (page_id, type) values (%s, 'chat')", (context.page_id,))
         await db.execute(
             "insert into messages (conversation_id, role, content) values (%s, 'visitor', %s)", (conversation_id, question.text)
         )
@@ -129,7 +154,7 @@ async def _store(pool: AsyncConnectionPool, model: str, page: Page, context: Con
                 reply.text,
                 reply.kind,
                 json.dumps(sources_of(reply)),
-                model,
+                context.models.name,
                 question.usage.input_tokens,
                 question.usage.output_tokens,
             ),
@@ -176,15 +201,26 @@ class Message:
 async def chat(service: Service, message: Message, timeout_seconds: float) -> AsyncIterator[str]:
     """Server-sent events: a status at once, then one answer or one error."""
     yield _event("status", state="answering")
+    # Goes on when the visitor closes the page, so the conversation is never left halfway
+    answering = asyncio.create_task(_answer_in_time(service, message, timeout_seconds))
+    _answering.add(answering)
+    answering.add_done_callback(_answering.discard)
+    yield await asyncio.shield(answering)
+
+
+# Python may drop a running task that nothing refers to
+_answering: set[asyncio.Task] = set()
+
+
+async def _answer_in_time(service: Service, message: Message, timeout_seconds: float) -> str:
     try:
         async with asyncio.timeout(timeout_seconds):
-            event = await _respond(service, message)
+            return await _respond(service, message)
     except TimeoutError:
-        event = _event("error", reason="timeout")
+        return _event("error", reason="timeout")
     except Exception:
         log.exception("Answering failed")
-        event = _event("error", reason="failed")
-    yield event
+        return _event("error", reason="failed")
 
 
 async def _respond(service: Service, message: Message) -> str:
@@ -195,13 +231,14 @@ async def _respond(service: Service, message: Message) -> str:
     conversation_id, limit = await _accept_message(pool, page.id, message.visitor_id)
     if limit:
         return _event("error", reason=limit)
-    earlier = await read_messages(pool, page.id, message.visitor_id)
-    history = [Turn(item["role"], item["text"]) for item in earlier[-HISTORY_MESSAGES:]]
-    question = Question(message.text, page.title, history)
     context = Context(pool, models, page.id, page.version_id, conversation_id, page.lead_questions, page.greeting, message.is_owner)
-    reply = await answer_question(service.graph, context, question, message.start_lead)
-    if reply is None or not await _store(pool, models.name, page, context, question, reply):
-        return _event("error", reason="unavailable")
+    async with _one_at_a_time(pool, conversation_id):
+        earlier = await read_messages(pool, page.id, conversation_id)
+        history = [Turn(item["role"], item["text"]) for item in earlier[-HISTORY_MESSAGES:]]
+        question = Question(message.text, page.title, history)
+        reply = await answer_question(service.graph, context, question, message.start_lead)
+        if reply is None or not await _store(context, question, reply):
+            return _event("error", reason="unavailable")
     return _event("answer", kind=reply.kind, text=reply.text, sources=sources_of(reply), confirmation=_as_dict(reply.confirmation))
 
 
@@ -212,7 +249,7 @@ async def read_chat(service: Service, username: str, visitor_id: str) -> dict:
     conversation_id = await _find_conversation(service.pool, page.id, visitor_id)
     return {
         "available": page.is_ready,
-        "messages": await read_messages(service.pool, page.id, visitor_id) if page.is_ready else [],
+        "messages": await read_messages(service.pool, page.id, conversation_id) if page.is_ready and conversation_id else [],
         # A request can be sent even while the AI is still reading a new version
         "confirmation": _as_dict(await waiting_confirmation(service.graph, conversation_id)) if conversation_id else None,
     }
@@ -225,7 +262,9 @@ async def confirm_request(service: Service, username: str, visitor_id: str, conf
     if not conversation_id:
         return expired
     context = Context(service.pool, service.models, page.id, page.version_id, conversation_id, is_owner=is_owner)
-    if reply := await decide(service.graph, context, confirmation_id, agree):
+    async with _one_at_a_time(service.pool, conversation_id):
+        reply = await decide(service.graph, context, confirmation_id, agree)
+    if reply:
         return {"result": "sent" if agree else "cancelled", "text": reply.text}
     # The visitor may have pressed twice, or lost the connection before the reply arrived
     if text := await find_sent(service.pool, page.id, visitor_id, confirmation_id):

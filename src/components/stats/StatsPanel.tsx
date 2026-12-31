@@ -4,9 +4,8 @@ import { useFormatter, useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
 import { useBlockName } from '@/components/page/use-block-name';
 import { useEditor } from '@/components/editor/EditorContext';
-import { Button } from '@/components/ui/Button';
+import { ActionFailed } from '@/components/ui/ActionFailed';
 import { Choices } from '@/components/ui/Choices';
-import { Notice } from '@/components/ui/Notice';
 import { getPageStats } from '@/lib/page/actions';
 import { callAction } from '@/lib/page/call-action';
 import { clickRate, topLinks } from '@/lib/page/stats';
@@ -37,12 +36,7 @@ export function StatsPanel() {
     <>
       <Choices label={t('stats.range')} value={days} onChange={setDays} options={RANGES.map((range) => ({ value: range, label: t('stats.days', { days: range }) }))} />
       {!result && <p role="status">{t('stats.loading')}</p>}
-      {result?.ok === false && (
-        <div className="space-y-3">
-          <Notice tone="bad">{t(`errors.action.${result.error}`)}</Notice>
-          <Button onClick={() => setAttempt(attempt + 1)}>{t('common.retry')}</Button>
-        </div>
-      )}
+      {result?.ok === false && <ActionFailed error={result.error} onRetry={() => setAttempt(attempt + 1)} />}
       {result?.ok && (result.data.views + result.data.clicks === 0 ? <EmptyStats /> : <StatsReport stats={result.data} />)}
     </>
   );

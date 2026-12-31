@@ -5,7 +5,7 @@ import type { Json } from '@/lib/supabase/database.types';
 import { createServerSupabase, type ServerSupabase } from '@/lib/supabase/server';
 import { learnPage } from './knowledge';
 import { emptyDraft, LIMITS, pageDraftSchema, type PageDraft } from './schema';
-import type { ActionError, ActionResult, OwnerPage, PageStats, StatsDays } from './types';
+import { fail, type ActionError, type ActionResult, type OwnerPage, type PageStats, type StatsDays } from './types';
 import { parseUsername } from './username';
 
 type Owner = { id: string; email?: string };
@@ -20,8 +20,6 @@ const DATABASE_ERRORS: Record<string, ActionError> = {
   page_not_found: 'signed_out',
   username_required: 'username_required',
 };
-
-const fail = (error: ActionError) => ({ ok: false, error }) as const;
 
 function databaseError(error: { code?: string; message: string }) {
   if (error.code === '23505') return fail('username_taken');

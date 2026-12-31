@@ -14,17 +14,18 @@ insert into public.conversations (id, page_id, visitor_id) values
   ('20000000-0000-0000-0000-0000000000f2', '10000000-0000-0000-0000-0000000000f1', gen_random_uuid()),
   ('20000000-0000-0000-0000-0000000000f3', '10000000-0000-0000-0000-0000000000f2', gen_random_uuid());
 insert into public.messages (conversation_id, role, content, created_at) values
+  ('20000000-0000-0000-0000-0000000000f1', 'visitor', 'not on the screen any more', now() - interval '1 hour'),
   ('20000000-0000-0000-0000-0000000000f1', 'visitor', 'before', now() - interval '1 minute'),
   ('20000000-0000-0000-0000-0000000000f1', 'visitor', 'after', now() + interval '1 minute'),
   ('20000000-0000-0000-0000-0000000000f2', 'visitor', 'no request', now()),
   ('20000000-0000-0000-0000-0000000000f3', 'visitor', 'other page', now());
 
 set local role linkora_ai;
-select lives_ok($$ insert into public.leads (id, page_id, conversation_id, confirmation_id, answers, name, contact) values
+select lives_ok($$ insert into public.leads (id, page_id, conversation_id, confirmation_id, answers, name, contact, shared_from) values
   ('30000000-0000-0000-0000-0000000000f1', '10000000-0000-0000-0000-0000000000f1', '20000000-0000-0000-0000-0000000000f1',
-    '40000000-0000-0000-0000-0000000000f1', '[]', 'An', '0901234567'),
+    '40000000-0000-0000-0000-0000000000f1', '[]', 'An', '0901234567', now() - interval '10 minutes'),
   ('30000000-0000-0000-0000-0000000000f2', '10000000-0000-0000-0000-0000000000f2', '20000000-0000-0000-0000-0000000000f3',
-    '40000000-0000-0000-0000-0000000000f2', '[]', null, 'b@example.com') $$, 'the AI service saves requests');
+    '40000000-0000-0000-0000-0000000000f2', '[]', null, 'b@example.com', now() - interval '10 minutes') $$, 'the AI service saves requests');
 select throws_ok($$ insert into public.leads (page_id, confirmation_id, answers, contact) values
   ('10000000-0000-0000-0000-0000000000f1', '40000000-0000-0000-0000-0000000000f1', '[]', '0901234567') $$, '23505', null, 'one for each confirmation');
 select throws_ok($$ update public.leads set contact = 'x' $$, '42501', null, 'and cannot change them');
@@ -36,7 +37,7 @@ reset role;
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"00000000-0000-0000-0000-0000000000f1","role":"authenticated"}';
 select results_eq('select contact from public.leads', array['0901234567'], 'an owner sees their own requests only');
-select results_eq('select content from public.messages', array['before'], 'and the conversation up to the consent');
+select results_eq('select content from public.messages', array['before'], 'and the part of the conversation the visitor agreed to share');
 select throws_ok('select model from public.messages', '42501', null, 'but not the costs');
 select throws_ok($$ update public.leads set contact = 'x' $$, '42501', null, 'an owner cannot change the contact');
 select throws_ok($$ update public.leads set answers = '[]' $$, '42501', null, 'nor the answers');

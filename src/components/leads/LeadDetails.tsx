@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { ActionFailed } from '@/components/ui/ActionFailed';
 import { Button } from '@/components/ui/Button';
 import { Choices } from '@/components/ui/Choices';
 import { Dialog } from '@/components/ui/Dialog';
@@ -101,12 +102,7 @@ function Conversation({ leadId }: { leadId: string }) {
     <details onToggle={(event) => event.currentTarget.open && !result?.ok && load()}>
       <summary className="min-h-11 py-2.5 font-semibold text-link">{t('leads.conversation')}</summary>
       {!result && <p role="status">{t('leads.loading')}</p>}
-      {result?.ok === false && (
-        <div className="space-y-3">
-          <Notice tone="bad">{t(`errors.action.${result.error}`)}</Notice>
-          <Button onClick={load}>{t('common.retry')}</Button>
-        </div>
-      )}
+      {result?.ok === false && <ActionFailed error={result.error} onRetry={load} />}
       {result?.ok && (
         <ol className="space-y-3">
           {result.data.map(({ role, text }, index) => (

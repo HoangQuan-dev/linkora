@@ -18,13 +18,13 @@ TIMEOUT_SECONDS = 10
 
 def _write(settings: Settings, to: str, title: str, count: int) -> EmailMessage:
     link = f"{settings.site_url.rstrip('/')}/?section=leads"
+    requests = "request" if count == 1 else "requests"
     message = EmailMessage()
     message["From"] = settings.email_from
     message["To"] = to
-    message["Subject"] = f"Linkora: {count} yêu cầu mới / {count} new {'request' if count == 1 else 'requests'}"
+    message["Subject"] = f"Linkora: {count} yêu cầu mới / {count} new {requests}"
     message.set_content(
-        f"Trang {title} có {count} yêu cầu mới. Xem tại:\n{link}\n\n"
-        f"Your page {title} has {count} new {'request' if count == 1 else 'requests'}. Read more at:\n{link}\n"
+        f"Trang {title} có {count} yêu cầu mới. Xem tại:\n{link}\n\nYour page {title} has {count} new {requests}. Read more at:\n{link}\n"
     )
     return message
 

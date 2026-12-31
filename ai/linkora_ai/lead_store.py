@@ -18,9 +18,11 @@ async def save_decision(
     async with pool.connection() as db:
         if agreed:
             cursor = await db.execute(
-                """insert into leads (page_id, conversation_id, confirmation_id, answers, name, contact)
-                values (%s, %s, %s, %s, %s, %s) on conflict (confirmation_id) do nothing returning id""",
-                (page_id, conversation_id, lead["confirmation_id"], json.dumps(answered_items(lead)), lead["name"], lead["contact"]),
+                """insert into leads (page_id, conversation_id, confirmation_id, answers, name, contact, shared_from)
+                select p.id, %s, %s, %s, %s, %s, v.published_at
+                from pages p join page_versions v on v.id = p.published_version_id where p.id = %s
+                on conflict (confirmation_id) do nothing returning id""",
+                (conversation_id, lead["confirmation_id"], json.dumps(answered_items(lead)), lead["name"], lead["contact"], page_id),
             )
             if await cursor.fetchone() is None:
                 return

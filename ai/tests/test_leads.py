@@ -84,3 +84,39 @@ def test_asks_each_question_then_the_contact():
 def test_asks_what_is_needed_when_the_owner_set_no_questions():
     lead, text = ask_next(start_lead([], "en", "Lan"), "Lan")
     assert "Lan" in text and len(lead["items"]) == 1
+
+
+@pytest.mark.parametrize(
+    "text, contact",
+    [
+        ("ngày 14 0901234567", "0901234567"),
+        ("20-3 0901234567", "0901234567"),
+        ("0901234567 2 người", "0901234567"),
+        ("0901234567 0912345678", "0901234567"),
+        ("0901234567/0912345678", "0901234567"),
+        ("0901 234 567 - 0912 345 678", "0901 234 567"),
+        ("sđt0901234567", "0901234567"),
+        ("0901234567nhé", "0901234567"),
+        ("(028) 3822 1234", "(028) 3822 1234"),
+        ("+84 (0)901 234 567", "+84 (0)901 234 567"),
+        ("84901234567", "84901234567"),
+        ("9123 4567", "9123 4567"),
+        ("+1 (415) 555-2671", "+1 (415) 555-2671"),
+        ("415.555.2671", "415.555.2671"),
+        ("5.000.000 - 7.000.000", None),
+        ("500000 - 1000000", None),
+        ("50.000.000 100", None),
+        ("10000000", None),
+        ("2026-03-20 10:00", None),
+        ("20 03 2027", None),
+    ],
+)
+def test_finds_whole_phone_numbers_only(text, contact):
+    assert find_contact(text) == contact
+
+
+def test_a_changed_contact_is_taken_from_the_message_when_the_model_rewrites_it():
+    lead = {**start_lead([], "vi", "Lan"), "contact": "0901 234 567"}
+    changed = add_details(lead, Details(contact="0909888777"), "đổi số thành 0909 888 777 nhé")
+    assert changed["contact"] == "0909 888 777"
+    assert add_details(lead, Details(contact="0909888777"), "đổi số nhé")["contact"] == "0901 234 567"

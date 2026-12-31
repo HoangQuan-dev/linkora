@@ -15,21 +15,9 @@ from psycopg_pool import AsyncConnectionPool
 from .indexing import find_knowledge
 from .knowledge import Section
 from .lead_store import answered_items, save_decision
-from .leads import Lead, add_details, ask_next, language_of, lead_text, start_lead
+from .leads import Lead, add_details, ask_next, fixed_text, language_of, start_lead
 from .models import Draft, Models, Question, Route
 from .money import unsupported_amounts
-
-# Fixed texts, so that a message can never change them. Other languages get English.
-TEXTS = {
-    "vi": {
-        "unsure": "Mình không chắc về điều này vì trang không ghi rõ. Bạn hỏi trực tiếp {owner} nhé.",
-        "other": "Mình chỉ trả lời câu hỏi về nội dung của trang này. Chuyện khác, bạn liên hệ trực tiếp {owner} nhé.",
-    },
-    "en": {
-        "unsure": "I'm not sure, because this page does not say. Please ask {owner} directly.",
-        "other": "I can only answer questions about this page. For anything else, please contact {owner} directly.",
-    },
-}
 
 
 @dataclass(frozen=True)
@@ -76,11 +64,6 @@ class State(TypedDict):
     reply: NotRequired[Annotated[Reply | None, UntrackedValue]]
 
 
-def _fixed_reply(state: State, kind: Literal["unsure", "contact"], text: str) -> dict:
-    texts = TEXTS.get(state["route"].language, TEXTS["en"])
-    return {"reply": Reply(kind, texts[text].format(owner=state["question"].owner), [])}
-
-
 def _asked(lead: Lead) -> str:
     match lead["asked"]:
         case int(index):
@@ -107,7 +90,7 @@ async def collect(state: State, runtime: Runtime[Context]) -> dict:
         return {"lead": lead}
     details = await runtime.context.models.details(question, lead)
     if details.stop:
-        return {"lead": None, "reply": Reply("lead", lead_text(lead["language"], "stopped", owner=question.owner), [])}
+        return {"lead": None, "reply": Reply("lead", fixed_text(lead["language"], "stopped", owner=question.owner), [])}
     return {"lead": {**add_details(lead, details, question.text), "confirmation_id": None}}
 
 
@@ -118,7 +101,7 @@ def ask(state: State) -> dict:
     reply = state.get("reply") or Reply("lead", "", [])
     if text is None:
         lead = {**lead, "confirmation_id": str(uuid.uuid4())}
-        text = lead_text(lead["language"], "summary")
+        text = fixed_text(lead["language"], "summary")
     return {
         "lead": lead,
         "owner": owner,
@@ -137,7 +120,7 @@ async def confirm(state: State, runtime: Runtime[Context]) -> dict:
     # A button of an older summary must not send this one
     while (decision := interrupt("Send this request?"))["id"] != lead["confirmation_id"]:
         pass
-    text = lead_text(lead["language"], "sent" if decision["agree"] else "cancelled", owner=state["owner"], contact=lead["contact"])
+    text = fixed_text(lead["language"], "sent" if decision["agree"] else "cancelled", owner=state["owner"], contact=lead["contact"])
     await save_decision(context.pool, context.page_id, context.conversation_id, lead, decision["agree"], text, context.is_owner)
     return {"lead": None, "reply": Reply("lead", text, [])}
 
@@ -154,19 +137,20 @@ async def answer(state: State, runtime: Runtime[Context]) -> dict:
 
 
 def check(state: State) -> dict:
+    unsure = {"reply": Reply("unsure", fixed_text(state["route"].language, "unsure", owner=state["question"].owner), [])}
     draft, sources = state["draft"], state["sources"]
     numbers = sorted(set(draft.source_numbers))
     text = draft.answer.strip()
     if not draft.answerable or not text or not numbers or numbers[0] < 1 or numbers[-1] > len(sources):
-        return _fixed_reply(state, "unsure", "unsure")
+        return unsure
     used = [sources[number - 1] for number in numbers]
     if unsupported_amounts(text, "\n".join(source.text for source in used)):
-        return _fixed_reply(state, "unsure", "unsure")
+        return unsure
     return {"reply": Reply("answer", text, used)}
 
 
 def contact(state: State) -> dict:
-    return _fixed_reply(state, "contact", state["route"].intent)
+    return {"reply": Reply("contact", fixed_text(state["route"].language, "other", owner=state["question"].owner), [])}
 
 
 def _after_classify(state: State) -> str:
@@ -212,11 +196,30 @@ async def _run(graph: CompiledStateGraph, context: Context, step: dict | Command
 
 
 async def answer_question(graph: CompiledStateGraph, context: Context, question: Question, start_lead: bool = False) -> Reply | None:
-    return await _run(graph, context, {"question": question, "start_lead": start_lead})
+    before = await _kept_lead(graph, context.conversation_id)
+    reply = None
+    try:
+        reply = await _run(graph, context, {"question": question, "start_lead": start_lead})
+    finally:
+        # LangGraph also keeps the state of a run that failed, and then the summary on the screen could not be sent
+        if reply is None:
+            await _put_back(graph, context.conversation_id, before)
+    return reply
+
+
+async def _put_back(graph: CompiledStateGraph, conversation_id: str, lead: Lead | None) -> None:
+    if lead:
+        await graph.aupdate_state(_thread(conversation_id), {"lead": lead}, as_node="ask")
+    else:
+        await graph.checkpointer.adelete_thread(conversation_id)
+
+
+async def _kept_lead(graph: CompiledStateGraph, conversation_id: str) -> Lead | None:
+    return (await graph.aget_state(_thread(conversation_id))).values.get("lead")
 
 
 async def waiting_confirmation(graph: CompiledStateGraph, conversation_id: str) -> Confirmation | None:
-    return _confirmation((await graph.aget_state(_thread(conversation_id))).values.get("lead"))
+    return _confirmation(await _kept_lead(graph, conversation_id))
 
 
 async def decide(graph: CompiledStateGraph, context: Context, confirmation_id: str, agree: bool) -> Reply | None:

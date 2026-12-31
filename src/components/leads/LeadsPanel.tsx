@@ -4,9 +4,9 @@ import { ChevronRight } from 'lucide-react';
 import { useFormatter, useTranslations } from 'next-intl';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useEditor } from '@/components/editor/EditorContext';
+import { ActionFailed } from '@/components/ui/ActionFailed';
 import { Button } from '@/components/ui/Button';
 import { Choices } from '@/components/ui/Choices';
-import { Notice } from '@/components/ui/Notice';
 import { callAction } from '@/lib/page/call-action';
 import { listLeads } from '@/lib/page/leads';
 import { LEAD_STATUSES, type ActionResult, type Lead, type LeadStatus } from '@/lib/page/types';
@@ -44,8 +44,9 @@ export function LeadsPanel({ onChanged }: { onChanged: () => void }) {
     setStatus(next);
   }
 
-  function changed(lead: Lead | null) {
-    setOpenLead(lead);
+  function changed(id: string, lead: Lead | null) {
+    // Another request may have been opened since
+    setOpenLead((open) => (open?.id === id ? lead : open));
     void load();
     onChanged();
   }
@@ -64,12 +65,7 @@ export function LeadsPanel({ onChanged }: { onChanged: () => void }) {
         />
       )}
       {!result && <p role="status">{t('leads.loading')}</p>}
-      {result?.ok === false && (
-        <div className="space-y-3">
-          <Notice tone="bad">{t(`errors.action.${result.error}`)}</Notice>
-          <Button onClick={load}>{t('common.retry')}</Button>
-        </div>
-      )}
+      {result?.ok === false && <ActionFailed error={result.error} onRetry={load} />}
       {result?.ok && leads.length === 0 && (
         <div className="py-6">
           <h2 className="wide text-xl font-bold">{t(status ? 'leads.noneWithStatus' : 'leads.emptyTitle')}</h2>
@@ -100,7 +96,7 @@ export function LeadsPanel({ onChanged }: { onChanged: () => void }) {
           {t('leads.more')}
         </Button>
       )}
-      {openLead && <LeadDetails lead={openLead} onChanged={changed} onClose={() => setOpenLead(null)} />}
+      {openLead && <LeadDetails key={openLead.id} lead={openLead} onChanged={(lead) => changed(openLead.id, lead)} onClose={() => setOpenLead(null)} />}
     </>
   );
 }
