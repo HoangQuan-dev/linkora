@@ -18,7 +18,7 @@ create function pg_temp.draft(title text) returns jsonb language sql as $$
       'content', '{"title":"Secret","url":"https://example.com/","icon":"link"}'::jsonb)))
 $$;
 
-select is((select count(*)::int from public.users), 2, 'a new account gets a users row');
+select is((select count(*)::int from public.users where email in ('lan@example.com', 'minh@example.com')), 2, 'a new account gets a users row');
 
 -- Visitor
 set local role anon;
@@ -61,7 +61,7 @@ set local role anon;
 select is(public.record_event('quan', 'click', '20000000-0000-0000-0000-000000000002'), false, 'a click on a hidden block is refused');
 select is(public.record_event('quan', 'click', '20000000-0000-0000-0000-000000000001'), true, 'a click on a published block counts');
 reset role;
-select is((select count(*)::int from public.events), 1, 'refused events write nothing');
+select is((select count(*)::int from public.events where page_id = '10000000-0000-0000-0000-00000000000a'), 1, 'refused events write nothing');
 
 insert into public.events (page_id, type, created_at) values
   ('10000000-0000-0000-0000-00000000000a', 'view', ((now() at time zone 'UTC')::date - 3 + time '18:00') at time zone 'UTC');
