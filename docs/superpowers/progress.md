@@ -9,7 +9,7 @@ Cập nhật 31/12/2026. Phase 1, 2 và 3 đã xong trên nhánh `linkora-phase-
 | Phase 1: lưu, xuất bản, thống kê, giao diện mới | Xong, đã review độc lập |
 | Phase 2: 7 loại block, kéo thả, mẫu trang, tải ảnh | Xong, đã review độc lập |
 | Phase 3: Hỏi AI | Xong, đã review độc lập. **Chưa chạy với Gemini thật** |
-| Phase 4: khách để lại yêu cầu | Chưa bắt đầu, chưa có plan |
+| Phase 4: khách để lại yêu cầu | Có plan, chờ Quan duyệt; chưa viết code |
 
 Chưa push, chưa mở PR, chưa deploy. Nhánh: `linkora-phase-1` → `linkora-phase-2` → `linkora-phase-3`; `main` chưa đổi.
 
@@ -27,10 +27,9 @@ Chất lượng câu trả lời chưa được đo. Cách đo: `ai/evals/README
 
 ## Việc tiếp theo
 
-1. Quan xem UI/UX ở local và góp ý.
+1. Quan duyệt plan Phase 4: `docs/superpowers/plans/2026-12-31-linkora-phase-4.md`. UI/UX đã được Quan duyệt ngày 31/12/2026.
 2. Quan điền khóa Gemini, chạy `make eval`, chấm cột `person_check`, ghi kết quả vào `ai/evals/README.md`.
 3. Sửa khóa SSH rồi push và mở PR.
-4. Viết plan Phase 4.
 
 ## Cần Quan làm
 
