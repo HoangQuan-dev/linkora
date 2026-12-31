@@ -11,7 +11,7 @@ Cập nhật 01/01/2027. Phase 1 đến 5 đã xong trên nhánh `linkora-phase-
 | Phase 3: Hỏi AI | Xong, đã review độc lập. **Chưa chạy với Gemini thật** |
 | Phase 4: khách để lại yêu cầu | Xong, đã review độc lập. **Chưa chạy với Gemini thật, chưa gửi email thật** |
 | Phase 5: tạo block bằng câu lệnh | Xong, đã review độc lập. **Chưa chạy với Gemini thật** |
-| Phase 6: phát hành thử, kèm trang admin | Chưa có plan |
+| Phase 6: phát hành thử, kèm trang admin | Có plan, chờ Quan duyệt; chưa viết code |
 
 Chưa push, chưa mở PR, chưa deploy. Nhánh: `linkora-phase-1` → `linkora-phase-2` → `linkora-phase-3` → `linkora-phase-4` → `linkora-phase-5`; `main` chưa đổi.
 
@@ -32,7 +32,7 @@ Chất lượng câu trả lời chưa được đo. Cách đo: `ai/evals/README
 1. Quan xem phần "Tạo bằng AI" ở local (tab Nội dung), và phần khách để lại yêu cầu nếu chưa xem.
 2. Quan điền khóa Gemini, chạy `make eval`, chấm cột `person_check`, ghi kết quả vào `ai/evals/README.md`.
 3. Sửa khóa SSH rồi push và mở PR.
-4. Viết plan Phase 6, có trang admin cho người vận hành (Quan hỏi ngày 01/01/2027, spec chưa có). Đề xuất: danh sách tài khoản và trang, tạm ẩn trang vi phạm, nhận báo cáo từ khách, xem lượng AI đã dùng.
+4. Quan duyệt plan Phase 6 (phát hành thử, kèm trang admin): `docs/superpowers/plans/2027-01-01-linkora-phase-6.md`. Duyệt xong thì tạo nhánh `linkora-phase-6` từ `linkora-phase-5` và làm từ Task 1. Phần B (đưa lên mạng) cần Quan đồng ý từng bước.
 
 ## Cần Quan làm
 
