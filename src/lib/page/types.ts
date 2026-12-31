@@ -1,0 +1,23 @@
+import type { PageDraft } from './schema';
+
+export type ActionError = 'signed_out' | 'conflict' | 'invalid' | 'username_taken' | 'username_required' | 'unavailable';
+export type ActionResult<T> = { ok: true; data: T } | { ok: false; error: ActionError };
+
+export type OwnerPage = {
+  pageId: string;
+  username: string | null;
+  revision: number;
+  publishedVersion: number | null;
+  hasUnpublishedChanges: boolean;
+  draft: PageDraft;
+};
+
+export type SaveStatus = 'saved' | 'unsaved' | 'saving' | 'retrying' | 'signed_out' | 'conflict';
+
+export type StatsDays = 7 | 30 | 90;
+export type PageStats = {
+  views: number;
+  clicks: number;
+  daily: { date: string; views: number; clicks: number }[];
+  links: { blockId: string; clicks: number }[];
+};
