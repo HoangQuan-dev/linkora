@@ -2,6 +2,18 @@
 
 Cập nhật 31/12/2026. Phase 1, 2 và 3 đã xong trên nhánh `linkora-phase-3`.
 
+**Tạm dừng 31/12/2026, 10:18, theo yêu cầu của Quan.** Đang chờ Quan duyệt plan Phase 4; chưa viết dòng code nào của phase này.
+
+## Làm tiếp từ đâu
+
+1. Hỏi Quan chọn: duyệt và làm luôn (khuyên chọn: một phiên làm cả 7 phần, một reviewer độc lập ở cuối), review từng phần, hay đổi plan.
+2. Bốn điểm Quan chưa xác nhận:
+   - Bản tóm tắt chỉ dùng đúng chữ khách đã gõ, AI không viết lại.
+   - Email báo không chứa tên hay liên hệ của khách, chỉ có số yêu cầu mới và link hộp thư.
+   - Chỉ nhận số điện thoại hoặc email làm cách liên hệ.
+   - Câu hỏi hiện nguyên văn chủ trang viết, không dịch cho khách nói ngôn ngữ khác.
+3. Khi được duyệt: tạo nhánh `linkora-phase-4` từ `linkora-phase-3`, làm theo `docs/superpowers/plans/2026-12-31-linkora-phase-4.md` từ Task 1. Không reset database local.
+
 ## Trạng thái
 
 | Phần | Trạng thái |
@@ -44,6 +56,8 @@ make seed   # dữ liệu demo, trang /u/lan-pham
 make ai     # cửa sổ thứ nhất
 make web    # cửa sổ thứ hai, http://localhost:3000
 ```
+
+Server web và AI đã tắt khi tạm dừng. Supabase local vẫn chạy trong Docker.
 
 `make test-e2e` cần cả web và service AI đang chạy với `AI_FAKE_MODELS=true`.
 
