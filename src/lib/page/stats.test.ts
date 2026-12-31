@@ -3,7 +3,7 @@ import { emptyDraft } from './schema';
 import { clickRate, topLinks } from './stats';
 
 const draft = { ...emptyDraft(), blocks: [{ id: 'a', type: 'link' as const, isVisible: true, content: { title: 'GitHub', url: 'https://github.com/', icon: 'github' } }] };
-const stats = (links: { blockId: string; clicks: number }[]) => ({ views: 0, clicks: 0, chats: 0, daily: [], links });
+const stats = (links: { blockId: string; clicks: number }[]) => ({ views: 0, clicks: 0, chats: 0, leads: 0, daily: [], links });
 
 it('computes clicks per 100 views', () => {
   expect(clickRate(0, 0)).toBeNull();

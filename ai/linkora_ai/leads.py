@@ -1,0 +1,125 @@
+"""What a visitor leaves for the owner. Only words from the visitor's own messages are kept."""
+
+import re
+import unicodedata
+from typing import TYPE_CHECKING, Literal, TypedDict
+
+if TYPE_CHECKING:
+    from .models import Details
+
+ANSWER_LIMIT = 1000
+NAME_LIMIT = 200
+
+TEXTS = {
+    "vi": {
+        "intro": "Mình hỏi vài điều để chuyển cho {owner} nhé. Câu nào chưa muốn trả lời, bạn nhắn “bỏ qua”.",
+        "need": "Bạn cần {owner} giúp gì?",
+        "contact": "Bạn cho mình xin tên và số điện thoại hoặc email để {owner} liên hệ lại nhé.",
+        "contact_again": "Mình cần một số điện thoại hoặc email đầy đủ thì {owner} mới liên hệ lại được. Nếu đổi ý, bạn nhắn “thôi”.",
+        "summary": "Bạn xem lại yêu cầu bên dưới nhé.",
+        "stopped": "Mình đã dừng lại, chưa gửi gì cho {owner}. Bạn cần hỏi gì thêm không?",
+        "cancelled": "Đã hủy, chưa gửi gì cho {owner}.",
+        "sent": "Đã gửi yêu cầu cho {owner}. {owner} sẽ liên hệ với bạn qua {contact}.",
+    },
+    "en": {
+        "intro": "I'll ask a few things to pass on to {owner}. To leave a question out, write “skip”.",
+        "need": "What do you need from {owner}?",
+        "contact": "What is your name, and which phone number or email can {owner} use to reach you?",
+        "contact_again": "{owner} needs a complete phone number or email to reach you. If you changed your mind, write “never mind”.",
+        "summary": "Please check your request below.",
+        "stopped": "I stopped here, and nothing was sent to {owner}. Is there anything else you want to know?",
+        "cancelled": "Cancelled. Nothing was sent to {owner}.",
+        "sent": "Your request was sent to {owner}, who will reach you at {contact}.",
+    },
+}
+
+EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[a-zA-Z]{2,}")
+PHONE = re.compile(r"(?<![\w.,/])\(?\+?\d[\d\s.()-]{7,}\d(?![\w/])")
+DATE = re.compile(r"\d{1,2}[.-]\d{1,2}[.-]\d{4}")
+MONEY = re.compile(r"[1-9]\d{0,2}(?:[.,]\d{3})+")
+
+
+class Item(TypedDict):
+    question: str
+    answer: str | None
+    skipped: bool
+
+
+class Lead(TypedDict):
+    """Kept between messages, so it holds plain values only."""
+
+    language: str
+    items: list[Item]
+    name: str | None
+    contact: str | None
+    # The item the last reply asked for
+    asked: int | Literal["contact"] | None
+    # Set while the summary waits for the visitor
+    confirmation_id: str | None
+
+
+def lead_text(language: str, key: str, **values: str) -> str:
+    return TEXTS.get(language, TEXTS["en"])[key].format(**values)
+
+
+def start_lead(questions: list[str], language: str, owner: str) -> Lead:
+    questions = questions or [lead_text(language, "need", owner=owner)]
+    items: list[Item] = [{"question": question, "answer": None, "skipped": False} for question in questions]
+    return {"language": language, "items": items, "name": None, "contact": None, "asked": None, "confirmation_id": None}
+
+
+def find_contact(text: str) -> str | None:
+    """The first email address or phone number."""
+    if email := EMAIL.search(text):
+        return email[0]
+    for phone in PHONE.finditer(text):
+        digits = sum(letter.isdigit() for letter in phone[0])
+        if 9 <= digits <= 15 and not DATE.search(phone[0]) and not MONEY.fullmatch(phone[0]):
+            return phone[0]
+    return None
+
+
+def _plain(text: str) -> str:
+    return " ".join(unicodedata.normalize("NFC", text).casefold().split())
+
+
+def _is_copied(words: str | None, message: str) -> bool:
+    return bool(words and words.strip()) and _plain(words) in _plain(message)
+
+
+def add_details(lead: Lead, details: "Details", message: str) -> Lead:
+    items = [dict(item) for item in lead["items"]]
+    for number in details.skipped:
+        if 1 <= number <= len(items):
+            items[number - 1].update(answer=None, skipped=True)
+    for found in details.answers:
+        if not 1 <= found.item <= len(items):
+            continue
+        if _is_copied(found.words, message):
+            answer = found.words.strip()
+        elif found.item - 1 == lead["asked"]:
+            # The visitor did answer, but the model changed the words
+            answer = message.strip()
+        else:
+            continue
+        items[found.item - 1].update(answer=answer[:ANSWER_LIMIT], skipped=False)
+
+    contact = find_contact(details.contact or "") if _is_copied(details.contact, message) else None
+    if lead["asked"] == "contact":
+        contact = contact or find_contact(message)
+    name = details.name.strip()[:NAME_LIMIT] if _is_copied(details.name, message) else None
+    return {**lead, "items": items, "name": name or lead["name"], "contact": contact or lead["contact"]}
+
+
+def ask_next(lead: Lead, owner: str) -> tuple[Lead, str | None]:
+    """The next question, or None when everything needed is there."""
+    language = lead["language"]
+    for index, item in enumerate(lead["items"]):
+        if item["answer"] is None and not item["skipped"]:
+            is_first = lead["asked"] is None and not any(other["answer"] or other["skipped"] for other in lead["items"])
+            intro = lead_text(language, "intro", owner=owner) + "\n\n" if is_first else ""
+            return {**lead, "asked": index}, intro + item["question"]
+    if lead["contact"] is None:
+        key = "contact_again" if lead["asked"] == "contact" else "contact"
+        return {**lead, "asked": "contact"}, lead_text(language, key, owner=owner)
+    return {**lead, "asked": None}, None
