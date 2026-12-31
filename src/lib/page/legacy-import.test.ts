@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest';
+import { blockTitle } from './blocks';
 import { readLegacyPage } from './legacy-import';
 import { pageDraftSchema, emptyDraft } from './schema';
 
@@ -22,7 +23,7 @@ it('keeps order and visibility, and counts links it cannot use', () => {
     links: [link({ title: 'Second', isActive: false, order: 1 }), link({ title: 'First', order: 0 }), link({ url: 'javascript:alert(1)', order: 2 })],
   }));
   expect(result?.legacyProfileId).toBe(ID);
-  expect(result?.draft.blocks.map((block) => [block.content.title, block.isVisible])).toEqual([['First', true], ['Second', false]]);
+  expect(result?.draft.blocks.map((block) => [blockTitle(block), block.isVisible])).toEqual([['First', true], ['Second', false]]);
   expect(result?.skippedLinks).toBe(1);
   expect(pageDraftSchema.safeParse(result?.draft).success).toBe(true);
 });

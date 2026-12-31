@@ -10,7 +10,7 @@ it('computes clicks per 100 views', () => {
   expect(clickRate(200, 50)).toBe(25);
 });
 
-it('names links from the draft and leaves deleted ones without a title', () => {
-  expect(topLinks(stats([{ blockId: 'a', clicks: 4 }]), draft)).toEqual([{ blockId: 'a', title: 'GitHub', clicks: 4 }]);
-  expect(topLinks(stats([{ blockId: 'gone', clicks: 2 }]), draft)[0].title).toBeNull();
+it('finds clicked blocks in the draft and leaves deleted ones empty', () => {
+  expect(topLinks(stats([{ blockId: 'a', clicks: 4 }]), draft)).toEqual([{ blockId: 'a', block: draft.blocks[0], clicks: 4 }]);
+  expect(topLinks(stats([{ blockId: 'gone', clicks: 2 }]), draft)[0].block).toBeNull();
 });

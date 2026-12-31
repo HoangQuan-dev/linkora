@@ -41,7 +41,7 @@ describe('autosave', () => {
     }
     await vi.advanceTimersByTimeAsync(2000);
     expect(save).toHaveBeenCalledTimes(1);
-    expect(save).toHaveBeenCalledWith(PAGE, 0, draft('e'));
+    expect(save).toHaveBeenCalledWith(PAGE, 0, draft('e'), expect.any(String));
   });
 
   it('saves a change made during a save afterwards, on the new revision, without overlap', async () => {
@@ -83,7 +83,7 @@ describe('autosave', () => {
     expect(save).toHaveBeenCalledTimes(1);
     expect(statuses.at(-1)).toBe('conflict');
     expect(stored()?.draft.title).toBe('b');
-    expect(await autosave.flush()).toBe(false);
+    expect(await autosave.flush()).toBeNull();
   });
 
   it('waits for sign-in, then sends the kept draft', async () => {
@@ -95,7 +95,7 @@ describe('autosave', () => {
     expect(stored()?.draft.title).toBe('a');
     autosave.resume();
     await vi.advanceTimersByTimeAsync(200);
-    expect(save).toHaveBeenLastCalledWith(PAGE, 0, draft('a'));
+    expect(save).toHaveBeenLastCalledWith(PAGE, 0, draft('a'), expect.any(String));
     expect(statuses.at(-1)).toBe('saved');
   });
 
@@ -106,7 +106,7 @@ describe('autosave', () => {
     autosave.change(draft('b'));
     const flushed = autosave.flush();
     await vi.advanceTimersByTimeAsync(300);
-    expect(await flushed).toBe(true);
+    expect(await flushed).toBe(2);
     expect(save.mock.calls.at(-1)?.[2].title).toBe('b');
   });
 
@@ -115,7 +115,7 @@ describe('autosave', () => {
     autosave.change(draft('a'));
     const flushed = autosave.flush();
     await vi.advanceTimersByTimeAsync(200);
-    expect(await flushed).toBe(false);
+    expect(await flushed).toBeNull();
     autosave.dispose();
   });
 

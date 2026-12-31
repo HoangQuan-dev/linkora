@@ -41,7 +41,7 @@ const DOMAIN_ICONS: Record<string, string> = {
 /** Returns a safe absolute address, or null when the text is not a link we allow. */
 export function normalizeUrl(input: string): string | null {
   const text = input.trim();
-  if (/^[^\s@/:]+@[^\s@/]+\.[^\s@/]+$/.test(text)) return `mailto:${text}`;
+  if (/^[^\s@/:]+@[^\s@/]+\.[^\s@/]+$/.test(text)) return new URL(`mailto:${text}`).href;
 
   const phone = text.replace(/[\s().-]/g, '');
   if (/^\+?\d{8,15}$/.test(phone)) return `tel:${phone}`;
@@ -70,8 +70,8 @@ export function getIconForUrl(input: string): string {
 }
 
 export function getDisplayUrl(url: string): string {
-  if (/^(mailto|tel):/.test(url)) return url.slice(url.indexOf(':') + 1);
   try {
+    if (/^(mailto|tel):/.test(url)) return decodeURIComponent(url.slice(url.indexOf(':') + 1));
     return new URL(url).hostname.replace(/^www\./, '');
   } catch {
     return url;

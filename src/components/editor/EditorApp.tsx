@@ -16,15 +16,16 @@ import { createEditorStore } from '@/lib/page/store';
 import type { ActionError, OwnerPage, SaveStatus } from '@/lib/page/types';
 import { cn } from '@/lib/utils';
 import { AddressDialog } from './AddressDialog';
+import { BlocksPanel } from './blocks/BlocksPanel';
 import { ConflictDialog } from './ConflictDialog';
 import { EditorContext, useEditor } from './EditorContext';
 import { EditorHeader } from './EditorHeader';
 import { ImportDialog } from './ImportDialog';
-import { LinksPanel } from './LinksPanel';
 import { ProfilePanel } from './ProfilePanel';
 import { QrDialog } from './QrDialog';
 import { RestoreDialog } from './RestoreDialog';
 import { SectionTabs, type Section } from './SectionTabs';
+import { TemplateDialog } from './TemplateDialog';
 import { ThemePanel } from './ThemePanel';
 
 type EditorAppProps = { initialPage: OwnerPage; user: { id: string; email: string } };
@@ -37,10 +38,11 @@ export function EditorApp({ initialPage, user }: EditorAppProps) {
   const [isValid, setIsValid] = useState(true);
   const [needsSignIn, setNeedsSignIn] = useState(false);
   const [section, setSection] = useState<Section>('profile');
-  const [openLink, setOpenLink] = useState<string | null>(null);
+  const [openBlocks, setOpenBlocks] = useState<string[]>([]);
   const [dialog, setDialog] = useState<'address' | 'addressThenPublish' | 'qr' | null>(null);
   const [storedDraft, setStoredDraft] = useState<StoredDraft | null>(null);
   const [legacyPage, setLegacyPage] = useState<LegacyPage | null>(null);
+  const [choosingTemplate, setChoosingTemplate] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [notice, setNotice] = useState<'published' | ActionError | null>(null);
 
@@ -49,20 +51,28 @@ export function EditorApp({ initialPage, user }: EditorAppProps) {
 
   useEffect(() => {
     const { pageId, revision } = initialPage;
+    let savedTitle = initialPage.draft.title;
     const queue = createAutosave({ pageId, revision, save: saveDraft, storage: localStorage, onStatus: setSaveStatus });
     autosave.current = queue;
     const unsubscribe = store.subscribe(({ draft }, previous) => {
       if (draft === previous.draft) return;
-      const valid = pageDraftSchema.safeParse(draft).success;
-      setIsValid(valid);
       setNotice(null);
-      if (valid) queue.change(draft);
+      if (draft.title.trim()) savedTitle = draft.title;
+      // An empty name must not hold back the rest of the page
+      const savable = { ...draft, title: savedTitle };
+      const valid = pageDraftSchema.safeParse(savable).success;
+      setIsValid(valid);
+      if (valid) queue.change(savable);
     });
 
     const stored = readStoredDraft(localStorage, pageId);
     if (stored?.baseRevision === revision) store.getState().replaceDraft(stored.draft);
     else if (stored) setStoredDraft(stored);
-    else if (revision === 0 && !localStorage.getItem(LEGACY_IMPORT_KEY)) setLegacyPage(readLegacyPage(localStorage.getItem(LEGACY_STORE_KEY)));
+    else if (revision === 0) {
+      const legacy = localStorage.getItem(LEGACY_IMPORT_KEY) ? null : readLegacyPage(localStorage.getItem(LEGACY_STORE_KEY));
+      setLegacyPage(legacy);
+      setChoosingTemplate(true);
+    }
 
     return () => {
       unsubscribe();
@@ -71,7 +81,8 @@ export function EditorApp({ initialPage, user }: EditorAppProps) {
   }, [initialPage, store]);
 
   useEffect(() => {
-    if (status === 'saved') return;
+    // After a conflict a copy stays on this device, and the only way on is to reload
+    if (status === 'saved' || status === 'conflict') return;
     const warn = (event: BeforeUnloadEvent) => event.preventDefault();
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
@@ -81,12 +92,15 @@ export function EditorApp({ initialPage, user }: EditorAppProps) {
     if (!store.getState().username) return setDialog('addressThenPublish');
     setPublishing(true);
     setNotice(null);
-    if (await autosave.current?.flush()) {
-      const result = await callAction(publishPage(initialPage.pageId));
+    const revision = await autosave.current?.flush();
+    if (typeof revision === 'number') {
+      const { draft } = store.getState();
+      const result = await callAction(publishPage(initialPage.pageId, revision));
       if (result.ok) {
-        store.getState().setPublished(result.data.version);
+        store.getState().setPublished(result.data.version, draft);
         setNotice('published');
       } else if (result.error === 'signed_out') setNeedsSignIn(true);
+      else if (result.error === 'conflict') setSaveStatus('conflict');
       else setNotice(result.error);
     }
     setPublishing(false);
@@ -99,9 +113,12 @@ export function EditorApp({ initialPage, user }: EditorAppProps) {
     autosave.current?.resume();
   }
 
+  const openBlockForm = (id: string) => setOpenBlocks((open) => [...open.filter((other) => other !== id), id]);
+  const closeBlockForm = (id: string) => setOpenBlocks((open) => open.filter((other) => other !== id));
+
   function editFromPreview(id: string) {
-    setSection('links');
-    setOpenLink(id);
+    setSection('blocks');
+    openBlockForm(id);
   }
 
   return (
@@ -121,9 +138,13 @@ export function EditorApp({ initialPage, user }: EditorAppProps) {
             <SectionTabs section={section} onChange={setSection} />
             <div className="min-h-0 grow overflow-y-auto">
               <div className={cn('mx-auto max-w-2xl space-y-6 px-5 py-6 sm:px-8', section === 'preview' && 'max-lg:hidden')}>
+                {!isValid && <Notice tone="bad">{t('errors.action.invalid')}</Notice>}
                 {notice && <Notice tone={notice === 'published' ? 'good' : 'bad'}>{notice === 'published' ? t('editor.published') : t(`errors.action.${notice}`)}</Notice>}
                 {(section === 'profile' || section === 'preview') && <ProfilePanel />}
-                {section === 'links' && <LinksPanel openLink={openLink} onOpenLink={setOpenLink} />}
+                {/* Stays mounted, so an open form keeps its text while another section is shown */}
+                <div hidden={section !== 'blocks'} className="space-y-6">
+                  <BlocksPanel openBlocks={openBlocks} onOpen={openBlockForm} onClose={closeBlockForm} />
+                </div>
                 {section === 'theme' && <ThemePanel />}
                 {section === 'stats' && <StatsPanel />}
               </div>
@@ -131,7 +152,7 @@ export function EditorApp({ initialPage, user }: EditorAppProps) {
           </main>
           <aside aria-label={t('editor.preview')} className={cn('min-h-0 justify-center border-line lg:flex lg:border-l lg:p-6', section === 'preview' ? 'flex h-[calc(100dvh-11rem)] p-4 lg:h-auto' : 'hidden')}>
             <PhoneFrame>
-              <Preview onEditLink={editFromPreview} />
+              <Preview onEditBlock={editFromPreview} />
             </PhoneFrame>
           </aside>
         </div>
@@ -141,6 +162,7 @@ export function EditorApp({ initialPage, user }: EditorAppProps) {
       {saveStatus === 'conflict' && <ConflictDialog />}
       {storedDraft && <RestoreDialog stored={storedDraft} onDone={() => setStoredDraft(null)} />}
       {legacyPage && <ImportDialog legacyPage={legacyPage} onDone={() => setLegacyPage(null)} />}
+      {choosingTemplate && !legacyPage && <TemplateDialog onDone={() => setChoosingTemplate(false)} />}
       {dialog === 'qr' && <QrDialog onClose={() => setDialog(null)} />}
       {(dialog === 'address' || dialog === 'addressThenPublish') && (
         <AddressDialog
@@ -157,8 +179,8 @@ export function EditorApp({ initialPage, user }: EditorAppProps) {
   );
 }
 
-function Preview({ onEditLink }: { onEditLink: (id: string) => void }) {
+function Preview({ onEditBlock }: { onEditBlock: (id: string) => void }) {
   const t = useTranslations('editor');
   const draft = useEditor((state) => state.draft);
-  return <PageView page={draft} emptyText={t('noLinksBody')} onEditLink={onEditLink} />;
+  return <PageView page={draft} emptyText={t('emptyPreview')} onEditBlock={onEditBlock} />;
 }

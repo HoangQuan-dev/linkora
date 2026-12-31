@@ -27,7 +27,7 @@ select throws_ok('select * from public.pages', '42501', null, 'anon cannot read 
 select throws_ok('select * from public.blocks', '42501', null, 'anon cannot read blocks');
 select throws_ok('select * from public.page_versions', '42501', null, 'anon cannot read page_versions');
 select throws_ok('select * from public.events', '42501', null, 'anon cannot read events');
-select throws_ok($$ select public.publish_page('10000000-0000-0000-0000-00000000000a') $$, '42501', null, 'anon cannot publish');
+select throws_ok($$ select public.publish_page('10000000-0000-0000-0000-00000000000a', 0) $$, '42501', null, 'anon cannot publish');
 
 -- Lan
 set local role authenticated;
@@ -42,10 +42,10 @@ select throws_ok($$ select public.save_draft('10000000-0000-0000-0000-0000000000
 select is((select title from public.pages), 'First', 'a refused save leaves the data unchanged');
 select throws_ok($$ select public.save_draft('10000000-0000-0000-0000-00000000000b', 0, pg_temp.draft('x')) $$, 'P0001', 'page_not_found', 'saving another page fails');
 
-select throws_ok($$ select public.publish_page('10000000-0000-0000-0000-00000000000a') $$, 'P0001', 'username_required', 'publishing needs a username');
+select throws_ok($$ select public.publish_page('10000000-0000-0000-0000-00000000000a', 1) $$, 'P0001', 'username_required', 'publishing needs a username');
 update public.pages set username = 'Quan';
-select is(public.publish_page('10000000-0000-0000-0000-00000000000a'), 1, 'the first publish is version 1');
-select is(public.publish_page('10000000-0000-0000-0000-00000000000a'), 1, 'publishing again without edits keeps the version');
+select is(public.publish_page('10000000-0000-0000-0000-00000000000a', 1), 1, 'the first publish is version 1');
+select is(public.publish_page('10000000-0000-0000-0000-00000000000a', 1), 1, 'publishing again without edits keeps the version');
 select is((select count(*)::int from public.page_versions), 1, 'and stores one version');
 select is(jsonb_array_length(public.get_published_page('quan') #> '{page,blocks}'), 1, 'a hidden block is absent from the snapshot');
 select is(public.save_draft('10000000-0000-0000-0000-00000000000a', 1, pg_temp.draft('Second')), 2, 'editing continues after publishing');

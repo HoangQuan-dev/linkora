@@ -85,14 +85,14 @@ isOneToOne: false
                   ]
                 },"pages": {
                   Row: {
-                    "avatar_url": string,"bio": string,"created_at": string,"id": string,"legacy_profile_id": string | null,"owner_id": string,"published_revision": number | null,"published_version_id": string | null,"revision": number,"theme": NonNullable<Json>,"title": string,"updated_at": string,"username": string | null
+                    "avatar_url": string,"bio": string,"created_at": string,"id": string,"last_editor_id": string | null,"legacy_profile_id": string | null,"owner_id": string,"published_revision": number | null,"published_version_id": string | null,"revision": number,"theme": NonNullable<Json>,"title": string,"updated_at": string,"username": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "avatar_url"?: string,"bio"?: string,"created_at"?: string,"id"?: string,"legacy_profile_id"?: string | null,"owner_id": string,"published_revision"?: number | null,"published_version_id"?: string | null,"revision"?: number,"theme": NonNullable<Json>,"title": string,"updated_at"?: string,"username"?: string | null
+                    "avatar_url"?: string,"bio"?: string,"created_at"?: string,"id"?: string,"last_editor_id"?: string | null,"legacy_profile_id"?: string | null,"owner_id": string,"published_revision"?: number | null,"published_version_id"?: string | null,"revision"?: number,"theme": NonNullable<Json>,"title": string,"updated_at"?: string,"username"?: string | null
                   }
                   Update: {
-                    "avatar_url"?: string,"bio"?: string,"created_at"?: string,"id"?: string,"legacy_profile_id"?: string | null,"owner_id"?: string,"published_revision"?: number | null,"published_version_id"?: string | null,"revision"?: number,"theme"?: NonNullable<Json>,"title"?: string,"updated_at"?: string,"username"?: string | null
+                    "avatar_url"?: string,"bio"?: string,"created_at"?: string,"id"?: string,"last_editor_id"?: string | null,"legacy_profile_id"?: string | null,"owner_id"?: string,"published_revision"?: number | null,"published_version_id"?: string | null,"revision"?: number,"theme"?: NonNullable<Json>,"title"?: string,"updated_at"?: string,"username"?: string | null
                   }
                   Relationships: [
                     {
@@ -139,13 +139,13 @@ isOneToOne: true
 { Args: { "p_legacy_id": string }; Returns: string
                            },
 "publish_page":
-{ Args: { "p_page_id": string }; Returns: number
+{ Args: { "p_expected_revision": number,"p_page_id": string }; Returns: number
                            },
 "record_event":
 { Args: { "p_block_id"?: string,"p_type": string,"p_username": string }; Returns: boolean
                            },
 "save_draft":
-{ Args: { "p_draft": Json,"p_expected_revision": number,"p_page_id": string }; Returns: number
+{ Args: { "p_draft": Json,"p_editor_id"?: string,"p_expected_revision": number,"p_page_id": string }; Returns: number
                            }
           }
           Enums: {

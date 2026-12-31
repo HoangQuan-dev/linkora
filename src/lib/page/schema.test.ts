@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { emptyDraft, pageDraftSchema, type LinkBlockData, type PageDraft } from './schema';
+import { emptyDraft, pageDraftSchema, type PageDraft } from './schema';
+import type { BlockContent, BlockData } from './blocks';
 import { gradientCss, readableOn } from './themes';
 
-const link = (overrides: Partial<LinkBlockData['content']> = {}): LinkBlockData => ({
+const link = (overrides: Partial<BlockContent['link']> = {}): BlockData => ({
   id: crypto.randomUUID(),
   type: 'link',
   isVisible: true,

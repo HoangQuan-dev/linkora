@@ -16,6 +16,8 @@ const daysSchema = z.literal([7, 30, 90]);
 
 const DATABASE_ERRORS: Record<string, ActionError> = {
   revision_conflict: 'conflict',
+  // The browser is now signed in to another account
+  page_not_found: 'signed_out',
   username_required: 'username_required',
 };
 
@@ -37,7 +39,7 @@ async function asOwner<T>(run: (supabase: Supabase, owner: Owner) => Promise<Act
   return fail('signed_out');
 }
 
-export async function getOrCreateOwnerPage(): Promise<ActionResult<OwnerPage>> {
+export async function getOrCreateOwnerPage(): Promise<ActionResult<{ page: OwnerPage; user: { id: string; email: string } }>> {
   return asOwner(async (supabase, owner) => {
     const find = () =>
       supabase
@@ -81,25 +83,31 @@ export async function getOrCreateOwnerPage(): Promise<ActionResult<OwnerPage>> {
     return {
       ok: true,
       data: {
-        pageId: page.id,
-        username: page.username,
-        revision: page.revision,
-        publishedVersion,
-        hasUnpublishedChanges: publishedVersion !== null && page.published_revision !== page.revision,
-        draft: draft.data,
+        user: { id: owner.id, email: owner.email ?? '' },
+        page: {
+          pageId: page.id,
+          username: page.username,
+          revision: page.revision,
+          publishedVersion,
+          hasUnpublishedChanges: publishedVersion !== null && page.published_revision !== page.revision,
+          draft: draft.data,
+        },
       },
     };
   });
 }
 
-export async function saveDraft(pageId: string, expectedRevision: number, draft: PageDraft): Promise<ActionResult<{ revision: number }>> {
-  const input = z.object({ pageId: pageIdSchema, revision: revisionSchema, draft: pageDraftSchema }).safeParse({ pageId, revision: expectedRevision, draft });
+export async function saveDraft(pageId: string, expectedRevision: number, draft: PageDraft, editorId: string): Promise<ActionResult<{ revision: number }>> {
+  const input = z
+    .object({ pageId: pageIdSchema, revision: revisionSchema, draft: pageDraftSchema, editorId: z.uuid() })
+    .safeParse({ pageId, revision: expectedRevision, draft, editorId });
   if (!input.success) return fail('invalid');
   return asOwner(async (supabase) => {
     const { data, error } = await supabase.rpc('save_draft', {
       p_page_id: input.data.pageId,
       p_expected_revision: input.data.revision,
       p_draft: input.data.draft as Json,
+      p_editor_id: input.data.editorId,
     });
     return error ? databaseError(error) : { ok: true, data: { revision: data } };
   });
@@ -108,7 +116,7 @@ export async function saveDraft(pageId: string, expectedRevision: number, draft:
 /** Only for a page that was never edited, so an import cannot overwrite work. */
 export async function importLegacyPage(pageId: string, legacyProfileId: string, draft: PageDraft): Promise<ActionResult<{ revision: number }>> {
   if (!z.uuid().safeParse(legacyProfileId).success) return fail('invalid');
-  const saved = await saveDraft(pageId, 0, draft);
+  const saved = await saveDraft(pageId, 0, draft, crypto.randomUUID());
   if (!saved.ok) return saved;
   return asOwner(async (supabase) => {
     const { error } = await supabase.from('pages').update({ legacy_profile_id: legacyProfileId }).eq('id', pageId);
@@ -128,10 +136,10 @@ export async function setUsername(pageId: string, input: string): Promise<Action
   });
 }
 
-export async function publishPage(pageId: string): Promise<ActionResult<{ version: number }>> {
-  if (!pageIdSchema.safeParse(pageId).success) return fail('invalid');
+export async function publishPage(pageId: string, expectedRevision: number): Promise<ActionResult<{ version: number }>> {
+  if (!pageIdSchema.safeParse(pageId).success || !revisionSchema.safeParse(expectedRevision).success) return fail('invalid');
   return asOwner(async (supabase) => {
-    const { data, error } = await supabase.rpc('publish_page', { p_page_id: pageId });
+    const { data, error } = await supabase.rpc('publish_page', { p_page_id: pageId, p_expected_revision: expectedRevision });
     return error ? databaseError(error) : { ok: true, data: { version: data } };
   });
 }

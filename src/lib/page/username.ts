@@ -1,5 +1,6 @@
 const FORMAT = /^[a-z0-9](?:[a-z0-9-]{1,28}[a-z0-9])$/;
 
+// Keep in step with the pages_username_reserved rule in the database
 const RESERVED = new Set([
   'admin', 'api', 'app', 'auth', 'login', 'signup', 'settings', 'help', 'support',
   'about', 'terms', 'privacy', 'linkora', 'www', 'u', 'profile',

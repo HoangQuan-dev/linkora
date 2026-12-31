@@ -2,7 +2,6 @@
 
 import { Check, Share2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import type { PublishedPage } from '@/lib/page/schema';
 import { copyToClipboard } from '@/lib/utils';
@@ -43,7 +42,7 @@ export function PublicPage({ pageId, username, page }: PublishedPage) {
     <main className="relative min-h-dvh *:min-h-dvh">
       <PageView
         page={page}
-        emptyText={t('publicPage.noLinks')}
+        emptyText={t('publicPage.noContent')}
         onLinkClick={(blockId) => sendEvent({ username, type: 'click', blockId })}
         footer={
           <div className="flex flex-col items-center gap-2 text-sm">
@@ -51,9 +50,11 @@ export function PublicPage({ pageId, username, page }: PublishedPage) {
               {copied ? <Check className="size-4" aria-hidden /> : <Share2 className="size-4" aria-hidden />}
               {copied ? t('common.copied') : t('publicPage.share')}
             </button>
-            <Link href="/" className="inline-flex min-h-11 items-center px-3 underline underline-offset-4">
+            {/* A full page load: going back must not revive an old copy of the editor */}
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+            <a href="/" className="inline-flex min-h-11 items-center px-3 underline underline-offset-4">
               {t('publicPage.madeWith')}
-            </Link>
+            </a>
           </div>
         }
       />

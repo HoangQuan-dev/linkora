@@ -35,23 +35,39 @@ const theme = {
   primaryColor: '#10b981', backgroundColor: '#ecfdf5', textColor: '#0f172a', cardColor: '#ffffff',
   backgroundGradient: { from: '#ecfdf5', to: '#d1fae5', direction: 'to-br' },
 };
-const link = (title, url, icon) => ({ id: crypto.randomUUID(), type: 'link', isVisible: true, content: { title, url, icon } });
+const block = (type, content) => ({ id: crypto.randomUUID(), type, isVisible: true, content });
+const picture = { url: `${process.env.NEXT_PUBLIC_SITE_URL}/samples/photo.svg`, alt: 'Ảnh mẫu' };
 
 let page = check(await supabase.from('pages').select('id, revision').maybeSingle());
 page ??= check(await supabase.from('pages').insert({ owner_id: user.id, title: 'Lan Phạm', theme }).select('id, revision').single());
-check(await supabase.rpc('save_draft', {
+const revision = check(await supabase.rpc('save_draft', {
   p_page_id: page.id,
   p_expected_revision: page.revision,
   p_draft: {
     title: 'Lan Phạm', bio: 'Chụp ảnh cưới và gia đình tại Đà Nẵng', avatarUrl: '', theme,
     blocks: [
-      link('Ảnh mới trên Instagram', 'https://www.instagram.com/lanpham.photo', 'instagram'),
-      link('Xem bảng giá', 'https://example.com/bang-gia', 'camera'),
-      link('Nhắn Zalo cho Lan', 'https://zalo.me/0900000000', 'message-circle'),
-      link('Gọi điện', 'tel:0900000000', 'phone'),
+      block('social', { links: ['https://www.facebook.com/', 'https://www.instagram.com/', 'https://www.tiktok.com/', 'mailto:lan@example.com'].map((url) => ({ url })) }),
+      block('service', {
+        title: 'Gói cưới Cơ bản', description: 'Một buổi chụp 4 giờ tại Đà Nẵng, 100 ảnh đã chỉnh màu, giao trong 10 ngày.',
+        imageUrl: picture.url, price: '5.000.000đ', button: { label: 'Đặt lịch qua Zalo', url: 'https://zalo.me/0900000000' },
+      }),
+      block('service', { title: 'Chụp gia đình', description: 'Hai giờ chụp ngoài trời, 40 ảnh đã chỉnh màu.', imageUrl: '', price: '', button: { label: 'Gọi điện', url: 'tel:0900000000' } }),
+      block('image', { images: [picture, picture, picture, picture] }),
+      block('faq', {
+        items: [
+          { question: 'Lan có đi chụp ở tỉnh khác không?', answer: 'Có. Khách trả thêm tiền xe và chỗ ở theo thực tế.' },
+          { question: 'Đặt cọc bao nhiêu?', answer: 'Đặt cọc 30% khi giữ lịch, phần còn lại trả khi nhận ảnh.' },
+        ],
+      }),
+      block('text', { title: 'Cách mình làm việc', body: 'Trước buổi chụp, mình gọi 15 phút để hiểu bạn thích kiểu ảnh nào.\nBạn nhận ảnh qua một đường dẫn riêng.' }),
+      block('custom', {
+        title: 'Album cưới Minh và Hoa', imageUrl: picture.url, imageAlt: 'Ảnh mẫu', body: 'Chụp tại bán đảo Sơn Trà, tháng 3.',
+        buttons: [{ label: 'Xem album', url: 'https://example.com/album' }, { label: 'Hỏi về gói này', url: 'https://zalo.me/0900000000' }],
+      }),
+      block('link', { title: 'Ảnh mới trên Instagram', url: 'https://www.instagram.com/lanpham.photo', icon: '' }),
     ],
   },
 }));
 check(await supabase.from('pages').update({ username: DEMO.username }).eq('id', page.id));
-check(await supabase.rpc('publish_page', { p_page_id: page.id }));
+check(await supabase.rpc('publish_page', { p_page_id: page.id, p_expected_revision: revision }));
 console.log(`Demo ready: sign in as ${DEMO.email} / ${DEMO.password}, public page /u/${DEMO.username}`);

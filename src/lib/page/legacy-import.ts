@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { getIconForUrl, normalizeUrl } from '@/lib/links';
-import { emptyDraft, LIMITS, MAX_BLOCKS, pageDraftSchema, type LinkBlockData, type PageDraft } from './schema';
+import { BLOCK_LIMITS, type BlockData } from './blocks';
+import { emptyDraft, LIMITS, MAX_BLOCKS, pageDraftSchema, type PageDraft } from './schema';
 
 export const LEGACY_STORE_KEY = 'linkora-store';
 export const LEGACY_IMPORT_KEY = 'linkora-legacy-import';
@@ -37,9 +38,9 @@ export function readLegacyPage(raw: string | null): LegacyPage | null {
 
   const blocks = [...profile.links]
     .sort((a, b) => a.order - b.order)
-    .flatMap((link): LinkBlockData[] => {
+    .flatMap((link): BlockData[] => {
       const url = normalizeUrl(link.url);
-      const title = link.title.trim().slice(0, LIMITS.linkTitle);
+      const title = link.title.trim().slice(0, BLOCK_LIMITS.title);
       if (!url || !title) return [];
       return [{ id: crypto.randomUUID(), type: 'link', isVisible: link.isActive, content: { title, url, icon: link.icon || getIconForUrl(url) } }];
     })

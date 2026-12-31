@@ -7,7 +7,10 @@ The interface is in Vietnamese and English.
 ## What works today
 
 - Sign up with an email and password, confirm by email, reset a forgotten password.
-- Edit the profile, links and colors with a live preview. Changes save by themselves.
+- Build a page from 7 kinds of block: link, social accounts, text, pictures, service or product, questions and answers, and a custom card. Sort them by dragging, with the keyboard or with buttons.
+- Start from a template (Creator, Shop, Freelancer) or a blank page.
+- Upload pictures. They are made smaller first, and the location phones store in them is removed.
+- Edit the profile and colors with a live preview. Changes save by themselves.
 - Publish when ready. Visitors keep seeing the last published version while you edit.
 - Two open tabs cannot overwrite each other, and unsaved edits survive a lost connection or an expired session.
 - Real view and click counts for 7, 30 or 90 days. The owner's own visits and known bots are left out.
@@ -16,7 +19,7 @@ The interface is in Vietnamese and English.
 
 ## Not built yet
 
-Other block types, drag and drop, page templates, image upload, and questions answered by AI. The plan is in [docs/superpowers](docs/superpowers).
+Questions answered by AI, and collecting customer requests. The plan is in [docs/superpowers](docs/superpowers).
 
 ## Run it on your machine
 
@@ -49,7 +52,8 @@ Open http://localhost:3000. `make seed` prints the demo account. Emails sent by 
 
 - **Draft:** the `pages` and `blocks` tables. Only the owner can read them.
 - **Published page:** each publish adds a full copy to `page_versions`. Visitors only ever read the newest copy.
-- **Revision number:** every save sends the revision it started from. If the page has moved on, the save is refused and the editor asks what to do.
+- **Block content:** one schema per type in `src/lib/page/blocks.ts`.
+- **Revision number:** every save and publish sends the revision it started from. If the page has moved on, the save is refused and the editor asks what to do.
 - **Events:** views and clicks go through `record_event`, which checks that the page is published and the link is on it.
 
 Access rules live in the database ([supabase/migrations](supabase/migrations)), not only in the app.

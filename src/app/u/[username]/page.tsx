@@ -20,7 +20,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function UserPage({ params }: Props) {
   const { username } = await params;
-  if (username !== username.toLowerCase()) redirect(`/u/${username.toLowerCase()}`);
+  if (/^[a-z0-9-]+$/i.test(username) && username !== username.toLowerCase()) redirect(`/u/${username.toLowerCase()}`);
   const published = await getPublishedPage(username);
   if (!published) notFound();
   return <PublicPage {...published} />;

@@ -2,6 +2,15 @@ import { describe, expect, it } from 'vitest';
 import { getDisplayUrl, getIconForUrl, normalizeUrl } from './links';
 
 describe('normalizeUrl', () => {
+  it.each(['quân@example.com', '0901 234 567', 'example.com/ảnh cưới'.replace(' ', '-'), 'hẹn-hò.vn', 'mailto:lan@example.com?subject=Chào bạn'.replace('Chào bạn', 'Chào')])(
+    'gives the same address when repeated for %s',
+    (input) => {
+      const once = normalizeUrl(input);
+      expect(once).not.toBeNull();
+      expect(normalizeUrl(once!)).toBe(once);
+    },
+  );
+
   it.each([
     ['example.com', 'https://example.com/'],
     ['http://example.com/a?b=1', 'http://example.com/a?b=1'],

@@ -9,8 +9,14 @@ import type { PageDraft } from '@/lib/page/schema';
 import { copyToClipboard } from '@/lib/utils';
 import { useEditor } from './EditorContext';
 
+/** Every text inside a value, whatever the block type. */
+function textsIn(value: unknown): string[] {
+  if (typeof value === 'string') return value ? [value] : [];
+  return value && typeof value === 'object' ? Object.values(value).flatMap(textsIn) : [];
+}
+
 function asText({ title, bio, blocks }: PageDraft) {
-  return [title, bio, ...blocks.map(({ content }) => `${content.title}: ${content.url}`)].filter(Boolean).join('\n');
+  return [title, bio, ...blocks.map(({ content }) => textsIn(content).join('\n'))].filter(Boolean).join('\n\n');
 }
 
 export function ConflictDialog() {

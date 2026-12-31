@@ -1,29 +1,29 @@
 import { createStore } from 'zustand/vanilla';
-import type { LinkBlockData, PageDraft, Theme } from './schema';
+import type { BlockContent, BlockData, BlockType } from './blocks';
+import { MAX_BLOCKS, type PageDraft, type Theme } from './schema';
 import type { OwnerPage } from './types';
-
-export type LinkContent = LinkBlockData['content'];
 
 type EditorState = Omit<OwnerPage, 'revision'> & {
   updateProfile: (updates: Partial<Pick<PageDraft, 'title' | 'bio' | 'avatarUrl'>>) => void;
   setTheme: (theme: Theme) => void;
   replaceDraft: (draft: PageDraft) => void;
-  addLink: (content: LinkContent) => void;
-  updateLink: (id: string, content: LinkContent) => void;
-  toggleLink: (id: string) => void;
-  deleteLink: (id: string) => void;
-  restoreLink: (block: LinkBlockData, index: number) => void;
-  moveLink: (id: string, offset: 1 | -1) => void;
+  addBlock: <Type extends BlockType>(type: Type, content: BlockContent[Type]) => void;
+  updateBlock: (id: string, content: BlockContent[BlockType]) => void;
+  toggleBlock: (id: string) => void;
+  deleteBlock: (id: string) => void;
+  restoreBlock: (block: BlockData, index: number) => void;
+  moveBlock: (id: string, toIndex: number) => void;
   setUsername: (username: string) => void;
-  setPublished: (version: number) => void;
+  /** `published` is the draft that was sent; later edits stay unpublished. */
+  setPublished: (version: number, published: PageDraft) => void;
 };
 
 export function createEditorStore(page: OwnerPage) {
-  return createStore<EditorState>()((set) => {
+  return createStore<EditorState>()((set, get) => {
     const edit = (change: (draft: PageDraft) => Partial<PageDraft>) =>
       set((state) => ({ draft: { ...state.draft, ...change(state.draft) }, hasUnpublishedChanges: true }));
-    const editLink = (id: string, change: (block: LinkBlockData) => LinkBlockData) =>
-      edit(({ blocks }) => ({ blocks: blocks.map((block) => (block.id === id ? change(block) : block)) }));
+    const editBlock = (id: string, change: (block: BlockData) => Partial<BlockData>) =>
+      edit(({ blocks }) => ({ blocks: blocks.map((block) => (block.id === id ? ({ ...block, ...change(block) } as BlockData) : block)) }));
 
     return {
       pageId: page.pageId,
@@ -35,24 +35,20 @@ export function createEditorStore(page: OwnerPage) {
       updateProfile: (updates) => edit(() => updates),
       setTheme: (theme) => edit(() => ({ theme })),
       replaceDraft: (draft) => edit(() => draft),
-      addLink: (content) =>
-        edit(({ blocks }) => ({ blocks: [...blocks, { id: crypto.randomUUID(), type: 'link', isVisible: true, content }] })),
-      updateLink: (id, content) => editLink(id, (block) => ({ ...block, content })),
-      toggleLink: (id) => editLink(id, (block) => ({ ...block, isVisible: !block.isVisible })),
-      deleteLink: (id) => edit(({ blocks }) => ({ blocks: blocks.filter((block) => block.id !== id) })),
-      restoreLink: (block, index) =>
-        edit(({ blocks }) => ({ blocks: [...blocks.slice(0, index), block, ...blocks.slice(index)] })),
-      moveLink: (id, offset) =>
-        edit(({ blocks }) => {
-          const from = blocks.findIndex((block) => block.id === id);
-          const to = from + offset;
-          if (from < 0 || to < 0 || to >= blocks.length) return {};
-          const next = [...blocks];
-          [next[from], next[to]] = [next[to], next[from]];
-          return { blocks: next };
-        }),
+      addBlock: (type, content) =>
+        edit(({ blocks }) => ({ blocks: [...blocks, { id: crypto.randomUUID(), type, isVisible: true, content } as BlockData] })),
+      updateBlock: (id, content) => editBlock(id, () => ({ content }) as Partial<BlockData>),
+      toggleBlock: (id) => editBlock(id, ({ isVisible }) => ({ isVisible: !isVisible })),
+      deleteBlock: (id) => edit(({ blocks }) => ({ blocks: blocks.filter((block) => block.id !== id) })),
+      restoreBlock: (block, index) => edit(({ blocks }) => (blocks.length < MAX_BLOCKS ? { blocks: blocks.toSpliced(index, 0, block) } : {})),
+      moveBlock: (id, toIndex) => {
+        const { blocks } = get().draft;
+        const from = blocks.findIndex((block) => block.id === id);
+        if (from < 0 || from === toIndex || toIndex < 0 || toIndex >= blocks.length) return;
+        edit(() => ({ blocks: blocks.toSpliced(from, 1).toSpliced(toIndex, 0, blocks[from]) }));
+      },
       setUsername: (username) => set({ username }),
-      setPublished: (publishedVersion) => set({ publishedVersion, hasUnpublishedChanges: false }),
+      setPublished: (publishedVersion, published) => set(({ draft }) => ({ publishedVersion, hasUnpublishedChanges: draft !== published })),
     };
   });
 }

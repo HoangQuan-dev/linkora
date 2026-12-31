@@ -1,12 +1,12 @@
 'use client';
 
-import { ChartColumn, Eye, Link, Palette, User } from 'lucide-react';
+import { ChartColumn, Eye, LayoutList, Palette, User } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/utils';
 
 const SECTIONS = [
   { id: 'profile', Icon: User },
-  { id: 'links', Icon: Link },
+  { id: 'blocks', Icon: LayoutList },
   { id: 'theme', Icon: Palette },
   { id: 'stats', Icon: ChartColumn },
   { id: 'preview', Icon: Eye },

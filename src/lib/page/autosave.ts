@@ -21,12 +21,13 @@ export function readStoredDraft(storage: Storage, pageId: string): StoredDraft |
 type AutosaveOptions = {
   pageId: string;
   revision: number;
-  save: (pageId: string, expectedRevision: number, draft: PageDraft) => Promise<ActionResult<{ revision: number }>>;
+  save: (pageId: string, expectedRevision: number, draft: PageDraft, editorId: string) => Promise<ActionResult<{ revision: number }>>;
   storage: Storage;
   onStatus: (status: SaveStatus) => void;
 };
 
 export function createAutosave({ pageId, revision, save, storage, onStatus }: AutosaveOptions) {
+  const editorId = crypto.randomUUID();
   let pending: PageDraft | null = null;
   let running: Promise<void> | null = null;
   let blocked: 'conflict' | 'signed_out' | null = null;
@@ -55,7 +56,7 @@ export function createAutosave({ pageId, revision, save, storage, onStatus }: Au
       const draft = pending;
       pending = null;
       report('saving');
-      const result = await save(pageId, revision, draft).catch(() => ({ ok: false, error: 'unavailable' }) as const);
+      const result = await save(pageId, revision, draft, editorId).catch(() => ({ ok: false, error: 'unavailable' }) as const);
 
       if (result.ok) {
         revision = result.data.revision;
@@ -95,10 +96,10 @@ export function createAutosave({ pageId, revision, save, storage, onStatus }: Au
         schedule(DEBOUNCE_MS);
       }
     },
-    /** Saves now. True only when nothing is left unsaved. */
-    async flush(): Promise<boolean> {
+    /** Saves now. Returns the saved revision, or null when something is left unsaved. */
+    async flush(): Promise<number | null> {
       await send();
-      return !pending && !blocked;
+      return pending || blocked ? null : revision;
     },
     /** Continues after the owner signs in again. */
     resume() {

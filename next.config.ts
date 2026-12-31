@@ -5,6 +5,9 @@ for (const name of ['NEXT_PUBLIC_SUPABASE_URL', 'NEXT_PUBLIC_SUPABASE_ANON_KEY',
   if (!process.env[name]) throw new Error(`Missing ${name}. Copy .env.example to .env.local and fill it in.`);
 }
 
-const nextConfig: NextConfig = {};
+const nextConfig: NextConfig = {
+  // A page with 50 full blocks is larger than the default 1 MB
+  experimental: { serverActions: { bodySizeLimit: '3mb' } },
+};
 
 export default createNextIntlPlugin()(nextConfig);

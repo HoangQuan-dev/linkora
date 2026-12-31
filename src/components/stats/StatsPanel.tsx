@@ -2,6 +2,7 @@
 
 import { useFormatter, useTranslations } from 'next-intl';
 import { useEffect, useState } from 'react';
+import { useBlockName } from '@/components/page/use-block-name';
 import { useEditor } from '@/components/editor/EditorContext';
 import { Button } from '@/components/ui/Button';
 import { Notice } from '@/components/ui/Notice';
@@ -74,6 +75,7 @@ function StatsReport({ stats }: { stats: PageStats }) {
   const draft = useEditor((state) => state.draft);
   const rate = clickRate(stats.views, stats.clicks);
   const links = topLinks(stats, draft);
+  const nameOf = useBlockName();
   const totals = [
     { label: t('views'), value: format.number(stats.views) },
     { label: t('clicks'), value: format.number(stats.clicks) },
@@ -95,9 +97,9 @@ function StatsReport({ stats }: { stats: PageStats }) {
         <section>
           <h2 className="wide mb-2 text-lg font-bold">{t('topLinks')}</h2>
           <ol className="divide-y divide-line">
-            {links.map(({ blockId, title, clicks }) => (
+            {links.map(({ blockId, block, clicks }) => (
               <li key={blockId} className="flex min-h-12 items-center justify-between gap-4">
-                <span className={cn('min-w-0 truncate', !title && 'text-muted')}>{title ?? t('deletedLink')}</span>
+                <span className={cn('min-w-0 truncate', !block && 'text-muted')}>{block ? nameOf(block) : t('deletedLink')}</span>
                 <span className="font-semibold tabular-nums">{format.number(clicks)}</span>
               </li>
             ))}

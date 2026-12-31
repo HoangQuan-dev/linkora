@@ -18,9 +18,11 @@ export function Dialog({ title, children, onClose }: DialogProps) {
   const titleId = useId();
 
   useEffect(() => {
-    const dialog = ref.current;
-    dialog?.showModal();
-    return () => dialog?.close();
+    const opener = document.activeElement;
+    ref.current?.showModal();
+    return () => {
+      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
+    };
   }, []);
 
   return (
@@ -31,7 +33,10 @@ export function Dialog({ title, children, onClose }: DialogProps) {
         event.preventDefault();
         onClose?.();
       }}
-      onClick={(event) => event.target === ref.current && onClose?.()}
+      // Browsers close a dialog after repeated Escape presses, whatever onCancel says
+      onClose={() => (onClose ? onClose() : ref.current?.showModal())}
+      // Not onClick: selecting text and letting go outside the box also counts as a click
+      onMouseDown={(event) => event.target === ref.current && onClose?.()}
       className="m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-md overflow-y-auto rounded-xl bg-surface text-ink"
     >
       <div className="space-y-4 p-6">

@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { addLink, expectSaved, newEmail, newUsername, openEmailLink, PASSWORD, publishAs, signUp } from './helpers';
+import { addLink, expectSaved, newUsername, openEmailLink, PASSWORD, publishAs, signUp } from './helpers';
 
 test('an owner publishes a page, a visitor opens it, and the visit is counted', async ({ page, browser }) => {
   const username = newUsername();
@@ -43,13 +43,13 @@ test('a draft stays private until it is published', async ({ page, browser }) =>
 
 test('an older tab cannot overwrite newer work', async ({ page, context }) => {
   await signUp(page);
+  await expectSaved(page);
   const olderTab = await context.newPage();
   await olderTab.goto('/');
   await page.getByLabel('Display name').fill('From tab A');
   await expectSaved(page);
   await olderTab.getByLabel('Display name').fill('From tab B');
   await expect(olderTab.getByRole('dialog', { name: 'This page was changed somewhere else' })).toBeVisible();
-  olderTab.on('dialog', (dialog) => dialog.accept());
   await olderTab.getByRole('button', { name: 'Load latest version' }).click();
   await expect(olderTab.getByLabel('Display name')).toHaveValue('From tab A');
 });
@@ -90,7 +90,7 @@ test('edits survive an expired session', async ({ page, context }) => {
 });
 
 test('a forgotten password can be replaced', async ({ page }) => {
-  const email = await signUp(page, newEmail());
+  const email = await signUp(page);
   await page.context().clearCookies();
   await page.goto('/');
   await page.getByRole('button', { name: 'Sign in' }).click();
@@ -110,7 +110,7 @@ test('a page from the old browser-only version can be imported', async ({ page }
     const currentProfile = { id: crypto.randomUUID(), title: 'Old page', bio: '', avatarUrl: '', theme: {}, links: [link, { ...link, url: 'javascript:alert(1)' }] };
     localStorage.setItem('linkora-store', JSON.stringify({ state: { currentProfile } }));
   });
-  await signUp(page);
+  await signUp(page, { startWith: null });
   await expect(page.getByText('1 link cannot be used')).toBeVisible();
   await page.getByRole('button', { name: 'Import old page' }).click();
   await expect(page.getByLabel('Display name')).toHaveValue('Old page');
@@ -118,5 +118,6 @@ test('a page from the old browser-only version can be imported', async ({ page }
 
 test('a missing page answers 404', async ({ request }) => {
   expect((await request.get('/u/does-not-exist')).status()).toBe(404);
+  expect((await request.get('/u/quân')).status()).toBe(404);
   expect((await request.get('/profile/not-an-id')).status()).toBe(404);
 });

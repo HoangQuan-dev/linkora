@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { expect, type BrowserContext, type Page } from '@playwright/test';
 
 const MAILPIT = 'http://127.0.0.1:54324/api/v1';
 export const PASSWORD = 'local-test-password';
@@ -21,7 +21,7 @@ export async function openEmailLink(page: Page, email: string, subject: RegExp) 
   await page.goto(HTML.match(/href="([^"]+)"/)[1].replaceAll('&amp;', '&'));
 }
 
-export async function signUp(page: Page, email = newEmail()) {
+export async function signUp(page: Page, { email = newEmail(), startWith = 'Start with a blank page' as string | null } = {}) {
   await page.goto('/');
   await page.getByRole('button', { name: 'Create page' }).click();
   await page.getByLabel('Email').fill(email);
@@ -30,16 +30,39 @@ export async function signUp(page: Page, email = newEmail()) {
   await expect(page.getByText(`Open the email sent to ${email}`)).toBeVisible();
   await openEmailLink(page, email, /confirm/i);
   await expect(page.getByRole('button', { name: 'Publish' })).toBeVisible();
+  if (startWith) await page.getByRole('dialog').getByRole('button', { name: startWith }).click();
   return email;
 }
 
 export async function addLink(page: Page, title: string, url: string) {
-  await page.getByRole('button', { name: 'Links', exact: true }).click();
-  await page.getByRole('button', { name: 'Add link' }).click();
-  await page.getByLabel('Link name').fill(title);
-  await page.getByLabel('Web address, email or phone number').fill(url);
-  await page.getByRole('button', { name: 'Save link' }).click();
+  const form = await openNewBlock(page, 'Link');
+  await form.getByLabel('Link name').fill(title);
+  await form.getByLabel('Web address, email or phone number').fill(url);
+  await form.getByRole('button', { name: 'Save' }).click();
 }
+
+export async function openNewBlock(page: Page, type: string) {
+  await page.getByRole('button', { name: 'Content', exact: true }).click();
+  await page.getByRole('button', { name: 'Add content' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: new RegExp(`^${type}`) }).click();
+  return page.getByRole('form', { name: type });
+}
+
+type Session = { expires_at: number; refresh_token: string };
+
+/** Rewrites the sign-in cookie, for example to let it expire. */
+export async function changeSession(context: BrowserContext, change: (session: Session) => void) {
+  const parts = (await context.cookies()).filter(({ name }) => /auth-token(\.\d+)?$/.test(name)).sort((a, b) => a.name.localeCompare(b.name));
+  const session = JSON.parse(Buffer.from(parts.map(({ value }) => value).join('').replace('base64-', ''), 'base64url').toString());
+  change(session);
+  const value = `base64-${Buffer.from(JSON.stringify(session)).toString('base64url')}`;
+  const size = Math.ceil(value.length / parts.length);
+  await context.addCookies(parts.map((cookie, index) => ({ ...cookie, value: value.slice(index * size, (index + 1) * size) })));
+}
+
+export const expire = (session: Session) => {
+  session.expires_at = 1;
+};
 
 export const expectSaved = (page: Page) => expect(page.getByRole('status').filter({ hasText: /^Saved$/ })).toBeVisible();
 
