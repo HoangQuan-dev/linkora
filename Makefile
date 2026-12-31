@@ -1,4 +1,4 @@
-.PHONY: setup db seed web ai test test-db test-ai test-e2e
+.PHONY: setup db seed web ai test test-db test-ai test-e2e eval
 
 setup: ## Install packages and the test browser
 	npm ci
@@ -28,3 +28,6 @@ test-ai: ## AI service tests (needs make db)
 
 test-e2e: ## Browser tests (needs make db)
 	npx playwright test
+
+eval: ## Measure the answers of the real models (needs make db and a Gemini key)
+	cd ai && uv run python -m evals.run
