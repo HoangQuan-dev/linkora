@@ -36,7 +36,7 @@ describe('pageDraftSchema', () => {
       id: crypto.randomUUID(),
       type: 'ai',
       isVisible: true,
-      content: { title: '', greeting: 'Hi', suggestions: [], contacts: [{ label: 'Zalo', url: 'https://zalo.me/1' }] },
+      content: { title: '', greeting: 'Hi', suggestions: [], contacts: [{ label: 'Zalo', url: 'https://zalo.me/1' }], leadQuestions: [] },
     });
     expect(valid(draft({ blocks: [ai()] }))).toBe(true);
     expect(valid(draft({ blocks: [ai(), ai()] }))).toBe(false);
@@ -44,7 +44,7 @@ describe('pageDraftSchema', () => {
 
   it('gives the AI service the same rules', async () => {
     // After changing a schema, run `npm run schemas`
-    await expect(`${JSON.stringify(z.toJSONSchema(pageDraftSchema), null, 2)}\n`).toMatchFileSnapshot('../../../ai/linkora_ai/page.schema.json');
+    await expect(`${JSON.stringify(z.toJSONSchema(pageDraftSchema, { io: 'input' }), null, 2)}\n`).toMatchFileSnapshot('../../../ai/linkora_ai/page.schema.json');
   });
 
   it('enforces text limits', () => {

@@ -175,6 +175,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"leads": {
+                  Row: {
+                    "answers": NonNullable<Json>,"confirmation_id": string,"consented_at": string,"contact": string,"conversation_id": string | null,"email_attempts": number,"email_tried_at": string | null,"emailed_at": string | null,"id": string,"name": string | null,"page_id": string,"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "answers": NonNullable<Json>,"confirmation_id": string,"consented_at"?: string,"contact": string,"conversation_id"?: string | null,"email_attempts"?: number,"email_tried_at"?: string | null,"emailed_at"?: string | null,"id"?: string,"name"?: string | null,"page_id": string,"status"?: string
+                  }
+                  Update: {
+                    "answers"?: NonNullable<Json>,"confirmation_id"?: string,"consented_at"?: string,"contact"?: string,"conversation_id"?: string | null,"email_attempts"?: number,"email_tried_at"?: string | null,"emailed_at"?: string | null,"id"?: string,"name"?: string | null,"page_id"?: string,"status"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "leads_conversation_id_fkey"
+      columns: ["conversation_id"]
+isOneToOne: false
+      referencedRelation: "conversations"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "leads_page_id_fkey"
+      columns: ["page_id"]
+isOneToOne: false
+      referencedRelation: "pages"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"messages": {
                   Row: {
                     "content": string,"conversation_id": string,"created_at": string,"id": number,"input_tokens": number | null,"kind": string | null,"model": string | null,"output_tokens": number | null,"role": string,"sources": NonNullable<Json>
@@ -261,7 +287,15 @@ isOneToOne: true
             [_ in never]: never
           }
           Functions: {
-            "delete_old_chats":
+            "claim_lead_emails":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "email": string,"lead_ids": (string)[],"new_leads": number,"page_id": string,"title": string
+            }[]
+                           },
+"delete_lead":
+{ Args: { "p_lead_id": string }; Returns: undefined
+                           },
+"delete_old_chats":
 { Args: Record<PropertyKey, never>; Returns: undefined
                            },
 "get_page_stats":

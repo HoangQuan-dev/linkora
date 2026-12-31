@@ -19,6 +19,7 @@ export type PageStats = {
   views: number;
   clicks: number;
   chats: number;
+  leads: number;
   daily: { date: string; views: number; clicks: number }[];
   links: { blockId: string; clicks: number }[];
 };

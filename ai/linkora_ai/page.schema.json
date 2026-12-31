@@ -72,8 +72,7 @@
             "from",
             "to",
             "direction"
-          ],
-          "additionalProperties": false
+          ]
         }
       },
       "required": [
@@ -81,8 +80,7 @@
         "backgroundColor",
         "textColor",
         "cardColor"
-      ],
-      "additionalProperties": false
+      ]
     },
     "blocks": {
       "maxItems": 50,
@@ -125,8 +123,7 @@
                   "title",
                   "url",
                   "icon"
-                ],
-                "additionalProperties": false
+                ]
               }
             },
             "required": [
@@ -134,8 +131,7 @@
               "type",
               "isVisible",
               "content"
-            ],
-            "additionalProperties": false
+            ]
           },
           {
             "type": "object",
@@ -169,15 +165,13 @@
                       },
                       "required": [
                         "url"
-                      ],
-                      "additionalProperties": false
+                      ]
                     }
                   }
                 },
                 "required": [
                   "links"
-                ],
-                "additionalProperties": false
+                ]
               }
             },
             "required": [
@@ -185,8 +179,7 @@
               "type",
               "isVisible",
               "content"
-            ],
-            "additionalProperties": false
+            ]
           },
           {
             "type": "object",
@@ -218,8 +211,7 @@
                 "required": [
                   "title",
                   "body"
-                ],
-                "additionalProperties": false
+                ]
               }
             },
             "required": [
@@ -227,8 +219,7 @@
               "type",
               "isVisible",
               "content"
-            ],
-            "additionalProperties": false
+            ]
           },
           {
             "type": "object",
@@ -269,15 +260,13 @@
                       "required": [
                         "url",
                         "alt"
-                      ],
-                      "additionalProperties": false
+                      ]
                     }
                   }
                 },
                 "required": [
                   "images"
-                ],
-                "additionalProperties": false
+                ]
               }
             },
             "required": [
@@ -285,8 +274,7 @@
               "type",
               "isVisible",
               "content"
-            ],
-            "additionalProperties": false
+            ]
           },
           {
             "type": "object",
@@ -350,8 +338,7 @@
                         "required": [
                           "label",
                           "url"
-                        ],
-                        "additionalProperties": false
+                        ]
                       },
                       {
                         "type": "null"
@@ -365,8 +352,7 @@
                   "imageUrl",
                   "price",
                   "button"
-                ],
-                "additionalProperties": false
+                ]
               }
             },
             "required": [
@@ -374,8 +360,7 @@
               "type",
               "isVisible",
               "content"
-            ],
-            "additionalProperties": false
+            ]
           },
           {
             "type": "object",
@@ -416,15 +401,13 @@
                       "required": [
                         "question",
                         "answer"
-                      ],
-                      "additionalProperties": false
+                      ]
                     }
                   }
                 },
                 "required": [
                   "items"
-                ],
-                "additionalProperties": false
+                ]
               }
             },
             "required": [
@@ -432,8 +415,7 @@
               "type",
               "isVisible",
               "content"
-            ],
-            "additionalProperties": false
+            ]
           },
           {
             "type": "object",
@@ -497,8 +479,7 @@
                       "required": [
                         "label",
                         "url"
-                      ],
-                      "additionalProperties": false
+                      ]
                     }
                   }
                 },
@@ -508,8 +489,7 @@
                   "imageAlt",
                   "body",
                   "buttons"
-                ],
-                "additionalProperties": false
+                ]
               }
             },
             "required": [
@@ -517,8 +497,7 @@
               "type",
               "isVisible",
               "content"
-            ],
-            "additionalProperties": false
+            ]
           },
           {
             "type": "object",
@@ -561,8 +540,7 @@
                       },
                       "required": [
                         "question"
-                      ],
-                      "additionalProperties": false
+                      ]
                     }
                   },
                   "contacts": {
@@ -585,8 +563,25 @@
                       "required": [
                         "label",
                         "url"
-                      ],
-                      "additionalProperties": false
+                      ]
+                    }
+                  },
+                  "leadQuestions": {
+                    "default": [],
+                    "maxItems": 5,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "question": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 200
+                        }
+                      },
+                      "required": [
+                        "question"
+                      ]
                     }
                   }
                 },
@@ -595,8 +590,7 @@
                   "greeting",
                   "suggestions",
                   "contacts"
-                ],
-                "additionalProperties": false
+                ]
               }
             },
             "required": [
@@ -604,8 +598,7 @@
               "type",
               "isVisible",
               "content"
-            ],
-            "additionalProperties": false
+            ]
           }
         ]
       }
@@ -617,6 +610,5 @@
     "avatarUrl",
     "theme",
     "blocks"
-  ],
-  "additionalProperties": false
+  ]
 }

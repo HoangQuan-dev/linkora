@@ -12,7 +12,7 @@ const EXAMPLES: BlockContent = {
   service: { title: 'Gói cưới', description: '', imageUrl: '', price: 'Từ 5.000.000đ', button },
   faq: { items: [{ question: 'Có đi tỉnh không?', answer: 'Có.' }] },
   custom: { title: 'Dự án', imageUrl: '', imageAlt: '', body: '', buttons: [button] },
-  ai: { title: 'Hỏi về dịch vụ của Lan', greeting: 'Bạn muốn biết gì?', suggestions: [{ question: 'Gói cưới giá bao nhiêu?' }], contacts: [button] },
+  ai: { title: 'Hỏi về dịch vụ của Lan', greeting: 'Bạn muốn biết gì?', suggestions: [{ question: 'Gói cưới giá bao nhiêu?' }], contacts: [button], leadQuestions: [{ question: 'Ngày chụp?' }] },
 };
 const accepts = (type: keyof BlockContent, content: unknown) => contentSchemas[type].safeParse(content).success;
 
@@ -35,9 +35,17 @@ describe('refuses', () => {
     ['an AI block without a contact', 'ai', { ...EXAMPLES.ai, contacts: [] }],
     ['an unsafe AI contact', 'ai', { ...EXAMPLES.ai, contacts: [{ ...button, url: unsafe }] }],
     ['5 suggested questions', 'ai', { ...EXAMPLES.ai, suggestions: Array(5).fill({ question: 'Giá?' }) }],
+    ['6 questions for a request', 'ai', { ...EXAMPLES.ai, leadQuestions: Array(6).fill({ question: 'Ngày chụp?' }) }],
+    ['an empty question for a request', 'ai', { ...EXAMPLES.ai, leadQuestions: [{ question: ' ' }] }],
     ['an empty text block', 'text', { title: ' ', body: '' }],
     ['an empty custom block', 'custom', { title: '', imageUrl: '', imageAlt: '', body: '', buttons: [] }],
   ] as const)('%s', (_name, type, content) => expect(accepts(type, content)).toBe(false));
+});
+
+it('accepts an AI block from before requests existed', () => {
+  const { leadQuestions, ...older } = EXAMPLES.ai;
+  expect(leadQuestions).toHaveLength(1);
+  expect(contentSchemas.ai.parse(older).leadQuestions).toEqual([]);
 });
 
 it('completes addresses and trims text, but leaves an unusable address for the owner to fix', () => {
