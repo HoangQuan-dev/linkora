@@ -3,7 +3,7 @@ import type { BlockContent, BlockData, BlockType } from './blocks';
 import { MAX_BLOCKS, type PageDraft, type Theme } from './schema';
 import type { OwnerPage } from './types';
 
-type EditorState = Omit<OwnerPage, 'revision'> & {
+type EditorState = Omit<OwnerPage, 'revision' | 'hiddenReason'> & {
   /** Block forms with changes that are not in the draft yet. */
   openChanges: number;
   countOpenChanges: (difference: 1 | -1) => void;

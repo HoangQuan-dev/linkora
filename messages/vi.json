@@ -86,7 +86,9 @@
     "emptyPreview": "Nội dung bạn thêm sẽ hiện ở đây.",
     "openForm": "Bạn đang sửa dở một mục. Hoàn tất hoặc bấm Hủy ở đó, rồi xuất bản.",
     "leads": "Yêu cầu",
-    "newLeads": "{count} yêu cầu mới"
+    "newLeads": "{count} yêu cầu mới",
+    "hidden": "Trang của bạn đang tạm ẩn với khách. Lý do: {reason} Bạn sửa rồi xuất bản lại, sau đó viết cho {email} để được mở lại.",
+    "publishedHidden": "Đã xuất bản. Trang vẫn đang ẩn cho tới khi được mở lại."
   },
   "address": {
     "title": "Địa chỉ trang của bạn",

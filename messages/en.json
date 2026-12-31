@@ -86,7 +86,9 @@
     "emptyPreview": "What you add shows up here.",
     "openForm": "You are still editing something. Finish it or choose Cancel there, then publish.",
     "leads": "Requests",
-    "newLeads": "{count, plural, one {# new request} other {# new requests}}"
+    "newLeads": "{count, plural, one {# new request} other {# new requests}}",
+    "hidden": "Your page is hidden from visitors. Reason: {reason} Correct it and publish again, then write to {email} to have it opened.",
+    "publishedHidden": "Published. The page stays hidden until it is opened again."
   },
   "address": {
     "title": "Your page address",

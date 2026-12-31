@@ -48,7 +48,7 @@ async def find_page(pool: AsyncConnectionPool, username: str) -> Page | None:
             from pages p
             join page_versions v on v.id = p.published_version_id
             left join knowledge_indexes i on i.page_id = p.id and i.version_id = v.id and i.status = 'ready'
-            where lower(p.username) = lower(%s)""",
+            where lower(p.username) = lower(%s) and p.hidden_at is null""",
             (username,),
         )
         row = await cursor.fetchone()
@@ -133,10 +133,12 @@ async def read_messages(pool: AsyncConnectionPool, page_id: str, conversation_id
 
 
 async def _store(context: Context, question: Question, reply: Reply) -> bool:
-    """Keeps the exchange. False when the page was published again meanwhile, so the answer may be out of date."""
+    """Keeps the exchange. False when the page was published again or hidden meanwhile."""
     conversation_id = context.conversation_id
     async with context.pool.connection() as db:
-        cursor = await db.execute("select 1 from pages where id = %s and published_version_id = %s", (context.page_id, context.version_id))
+        cursor = await db.execute(
+            "select 1 from pages where id = %s and published_version_id = %s and hidden_at is null", (context.page_id, context.version_id)
+        )
         if await cursor.fetchone() is None:
             return False
         await db.execute("select pg_advisory_xact_lock(hashtextextended(%s, 1))", (conversation_id,))

@@ -8,7 +8,7 @@ const content = (title: string) => ({ title, url: 'https://example.com/', icon: 
 
 function setup() {
   const store = createEditorStore({
-    pageId: 'page-1', username: 'lan', revision: 0, publishedVersion: 1, hasUnpublishedChanges: false, draft: emptyDraft(),
+    pageId: 'page-1', username: 'lan', revision: 0, publishedVersion: 1, hasUnpublishedChanges: false, hiddenReason: null, draft: emptyDraft(),
   });
   store.getState().addBlock('link', content('A'));
   store.getState().addBlock('link', content('B'));

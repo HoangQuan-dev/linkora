@@ -241,6 +241,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"operators": {
+                  Row: {
+                    "user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "user_id": string
+                  }
+                  Update: {
+                    "user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "operators_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "users"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"page_versions": {
                   Row: {
                     "id": string,"page_id": string,"published_at": string,"snapshot": NonNullable<Json>,"version_number": number
@@ -263,14 +283,14 @@ isOneToOne: false
                   ]
                 },"pages": {
                   Row: {
-                    "avatar_url": string,"bio": string,"created_at": string,"id": string,"last_editor_id": string | null,"legacy_profile_id": string | null,"owner_id": string,"published_revision": number | null,"published_version_id": string | null,"revision": number,"theme": NonNullable<Json>,"title": string,"updated_at": string,"username": string | null
+                    "avatar_url": string,"bio": string,"created_at": string,"hidden_at": string | null,"hidden_reason": string | null,"id": string,"last_editor_id": string | null,"legacy_profile_id": string | null,"owner_id": string,"published_revision": number | null,"published_version_id": string | null,"revision": number,"theme": NonNullable<Json>,"title": string,"updated_at": string,"username": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "avatar_url"?: string,"bio"?: string,"created_at"?: string,"id"?: string,"last_editor_id"?: string | null,"legacy_profile_id"?: string | null,"owner_id": string,"published_revision"?: number | null,"published_version_id"?: string | null,"revision"?: number,"theme": NonNullable<Json>,"title": string,"updated_at"?: string,"username"?: string | null
+                    "avatar_url"?: string,"bio"?: string,"created_at"?: string,"hidden_at"?: string | null,"hidden_reason"?: string | null,"id"?: string,"last_editor_id"?: string | null,"legacy_profile_id"?: string | null,"owner_id": string,"published_revision"?: number | null,"published_version_id"?: string | null,"revision"?: number,"theme": NonNullable<Json>,"title": string,"updated_at"?: string,"username"?: string | null
                   }
                   Update: {
-                    "avatar_url"?: string,"bio"?: string,"created_at"?: string,"id"?: string,"last_editor_id"?: string | null,"legacy_profile_id"?: string | null,"owner_id"?: string,"published_revision"?: number | null,"published_version_id"?: string | null,"revision"?: number,"theme"?: NonNullable<Json>,"title"?: string,"updated_at"?: string,"username"?: string | null
+                    "avatar_url"?: string,"bio"?: string,"created_at"?: string,"hidden_at"?: string | null,"hidden_reason"?: string | null,"id"?: string,"last_editor_id"?: string | null,"legacy_profile_id"?: string | null,"owner_id"?: string,"published_revision"?: number | null,"published_version_id"?: string | null,"revision"?: number,"theme"?: NonNullable<Json>,"title"?: string,"updated_at"?: string,"username"?: string | null
                   }
                   Relationships: [
                     {
@@ -307,7 +327,10 @@ isOneToOne: true
             [_ in never]: never
           }
           Functions: {
-            "claim_lead_emails":
+            "admin_set_page_hidden":
+{ Args: { "p_page_id": string,"p_reason": string }; Returns: undefined
+                           },
+"claim_lead_emails":
 { Args: Record<PropertyKey, never>; Returns: {
               "email": string,"lead_ids": (string)[],"new_leads": number,"page_id": string,"title": string
             }[]
@@ -326,6 +349,9 @@ isOneToOne: true
                            },
 "get_username_by_legacy_id":
 { Args: { "p_legacy_id": string }; Returns: string
+                           },
+"is_operator":
+{ Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "publish_page":
 { Args: { "p_expected_revision": number,"p_page_id": string }; Returns: number

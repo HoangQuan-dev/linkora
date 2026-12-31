@@ -113,6 +113,32 @@ async def test_a_page_that_changes_during_an_answer_does_not_show_the_old_one(ap
     assert (await say(client, ready))[-1] == ("error", {"reason": "unavailable"})
 
 
+def hide(page):
+    page.db.execute("update pages set hidden_at = now(), hidden_reason = 'x' where id = %s", (page.id,))
+
+
+async def test_a_hidden_page_does_not_answer(client, ready):
+    visitor = str(uuid.uuid4())
+    await say(client, ready, visitor=visitor)
+    hide(ready)
+    params = {"username": ready.username, "visitorId": visitor}
+    assert (await client.get("/v1/chat", params=params)).json() == {"available": False, "messages": [], "confirmation": None}
+    assert (await say(client, ready, visitor=visitor))[-1] == ("error", {"reason": "unavailable"})
+    assert ready.value(TURNS) == 1
+
+
+async def test_an_answer_is_dropped_when_the_page_is_hidden_meanwhile(app, client, ready, models):
+    class SlowModels(type(models)):
+        async def answer(self, *args):
+            draft = await super().answer(*args)
+            hide(ready)
+            return draft
+
+    app.state.models = SlowModels()
+    assert (await say(client, ready))[-1] == ("error", {"reason": "unavailable"})
+    assert ready.value(MESSAGES) == 0
+
+
 async def test_a_visitor_has_20_messages_a_day_even_at_the_same_moment(client, ready):
     visitor = str(uuid.uuid4())
     replies = await asyncio.gather(*(say(client, ready, visitor=visitor) for _ in range(23)))
@@ -234,6 +260,13 @@ async def test_a_cancelled_or_replaced_summary_cannot_be_sent(customer, page):
     assert (await customer.history())["confirmation"]["id"] == second
     assert (await customer.decide(second, agree=False))["result"] == "cancelled"
     assert (await customer.decide(second))["result"] == "expired"
+    assert page.value(LEADS) == 0
+
+
+async def test_a_request_cannot_be_sent_to_a_hidden_page(customer, page):
+    confirmation = await customer.reach_summary()
+    hide(page)
+    assert (await customer.decide(confirmation))["result"] == "expired"
     assert page.value(LEADS) == 0
 
 
