@@ -52,6 +52,11 @@ const revision = check(await supabase.rpc('save_draft', {
         imageUrl: picture.url, price: '5.000.000đ', button: { label: 'Đặt lịch qua Zalo', url: 'https://zalo.me/0900000000' },
       }),
       block('service', { title: 'Chụp gia đình', description: 'Hai giờ chụp ngoài trời, 40 ảnh đã chỉnh màu.', imageUrl: '', price: '', button: { label: 'Gọi điện', url: 'tel:0900000000' } }),
+      block('ai', {
+        title: 'Hỏi về dịch vụ của Lan', greeting: 'Chào bạn! Bạn muốn biết gì về dịch vụ chụp ảnh của Lan?',
+        suggestions: [{ question: 'Gói cưới Cơ bản giá bao nhiêu?' }, { question: 'Lan có đi chụp ở tỉnh khác không?' }],
+        contacts: [{ label: 'Nhắn Zalo cho Lan', url: 'https://zalo.me/0900000000' }],
+      }),
       block('image', { images: [picture, picture, picture, picture] }),
       block('faq', {
         items: [
@@ -70,4 +75,14 @@ const revision = check(await supabase.rpc('save_draft', {
 }));
 check(await supabase.from('pages').update({ username: DEMO.username }).eq('id', page.id));
 check(await supabase.rpc('publish_page', { p_page_id: page.id, p_expected_revision: revision }));
+
+const { AI_SERVICE_URL, AI_SERVICE_TOKEN } = process.env;
+if (AI_SERVICE_URL) {
+  const indexed = await fetch(`${AI_SERVICE_URL}/v1/index`, {
+    method: 'POST',
+    headers: { Authorization: `Bearer ${AI_SERVICE_TOKEN}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ pageId: page.id, files: [] }),
+  }).catch(() => null);
+  if (!indexed?.ok) console.log('The AI service is not running. Start it with "make ai", then run "make seed" again.');
+}
 console.log(`Demo ready: sign in as ${DEMO.email} / ${DEMO.password}, public page /u/${DEMO.username}`);

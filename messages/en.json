@@ -144,7 +144,8 @@
     "date": "Date",
     "emptyTitle": "No visits yet",
     "emptyBody": "Publish your page and share the address. Your own visits are not counted.",
-    "loading": "Loading stats"
+    "loading": "Loading stats",
+    "chats": "AI chats"
   },
   "errors": {
     "auth": {
@@ -202,7 +203,8 @@
       "image": "Pictures",
       "service": "Service or product",
       "faq": "Questions and answers",
-      "custom": "Custom card"
+      "custom": "Custom card",
+      "ai": "Ask AI"
     },
     "about": {
       "link": "A website, email or phone number",
@@ -211,7 +213,8 @@
       "image": "1 to 12 pictures",
       "service": "Name, price, picture and an order button",
       "faq": "What customers often ask",
-      "custom": "A heading, picture, text and up to 2 buttons"
+      "custom": "A heading, picture, text and up to 2 buttons",
+      "ai": "Visitors ask, AI answers from your page"
     },
     "linkTitle": "Link name",
     "linkTitlePlaceholder": "For example: See prices",
@@ -260,7 +263,16 @@
       "over": "{name} is at position {position} of {count}.",
       "end": "Dropped {name} at position {position}.",
       "cancel": "Cancelled. {name} is back in its place."
-    }
+    },
+    "onlyOne": "Already on your page. A page can have one.",
+    "aiTitlePlaceholder": "For example: Ask about my services",
+    "greeting": "Greeting",
+    "greetingDefault": "What would you like to know?",
+    "suggestions": "Suggested questions",
+    "suggestionsHint": "Visitors tap one to ask it. Choose questions your page already answers.",
+    "contact": "Contact",
+    "contacts": "Ways to contact you",
+    "contactsHint": "Always shown under the chat, for when the AI cannot answer or someone wants to buy."
   },
   "images": {
     "choose": "Choose a picture",
@@ -310,5 +322,60 @@
     "projectTitle": "Featured project",
     "projectBody": "What the client needed, what you did and how it turned out.",
     "viewProject": "See the project"
+  },
+  "chat": {
+    "isAi": "You are talking to AI. It can make mistakes.",
+    "title": "Ask AI about this page",
+    "inputLabel": "Your question",
+    "placeholder": "Type a question",
+    "send": "Send",
+    "you": "You",
+    "ai": "AI",
+    "answering": "Answering",
+    "source": "Source: {name}",
+    "sourcePage": "{name}, page {page}",
+    "sourceUnnamed": "a part of this page",
+    "contact": "Contact directly",
+    "off": "The AI cannot answer right now. Please get in touch directly.",
+    "errors": {
+      "limit_visitor": "You have asked 20 questions today. Come back tomorrow, or get in touch directly.",
+      "limit_page": "This page has had too many questions today. Please get in touch directly.",
+      "unavailable": "The AI cannot answer right now. Try again in a few minutes, or get in touch directly.",
+      "timeout": "That took too long. Your question is still in the box; press Send to try again.",
+      "failed": "That did not work. Your question is still in the box; press Send to try again."
+    }
+  },
+  "knowledge": {
+    "title": "What does the AI answer from?",
+    "body": "From what is published on your page and the PDF files below. Visitors cannot open the files, but the AI can repeat anything in them.",
+    "states": {
+      "off": "The AI service is not set up. Visitors see the contact buttons only.",
+      "unpublished": "Publish the page so the AI can start answering.",
+      "outdated": "The AI has not read the published page yet. Visitors see the contact buttons only.",
+      "indexing": "The AI is reading your page",
+      "ready": "The AI has read the published page and is answering visitors.",
+      "failed": "The AI could not read your page. Visitors see the contact buttons only."
+    },
+    "retry": "Try again",
+    "loadFailed": "Could not check on the AI.",
+    "add": "Add a PDF",
+    "uploading": "Uploading",
+    "limit": "Up to 3 files, 10 MB each.",
+    "remove": "Remove {name}",
+    "files": {
+      "waiting": "Waiting to be read",
+      "ready": "Read by the AI",
+      "unreadable": "This file cannot be opened. Save it as a PDF again and add it once more.",
+      "encrypted": "This file has a password. Remove the password and add it again.",
+      "no_text": "This file only has scanned pictures. Use a PDF with text in it.",
+      "too_long": "This file is too long. Use one with at most 200 pages.",
+      "download": "The AI could not get this file. Choose Try again."
+    },
+    "errors": {
+      "type": "{name} is not a PDF.",
+      "size": "{name} is larger than 10 MB.",
+      "upload": "Could not upload {name}. Check your connection and try again.",
+      "remove": "Could not remove {name}. Try again in a few minutes."
+    }
   }
 }

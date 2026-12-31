@@ -6,7 +6,9 @@ import { useState } from 'react';
 import { Button } from '@/components/ui/Button';
 import { EMPTY_CONTENT, type BlockData, type BlockType } from '@/lib/page/blocks';
 import { MAX_BLOCKS } from '@/lib/page/schema';
+import { canAddBlock } from '@/lib/page/store';
 import { useEditor } from '../EditorContext';
+import { AiKnowledge } from './AiKnowledge';
 import { BlockForm } from './BlockForm';
 import { BlockPicker } from './BlockPicker';
 import { SortableBlocks } from './SortableBlocks';
@@ -29,7 +31,7 @@ export function BlocksPanel({ openBlocks, onOpen, onClose }: BlocksPanelProps) {
         <BlockForm
           key={newType}
           type={newType}
-          initial={EMPTY_CONTENT[newType]}
+          initial={newType === 'ai' ? { ...EMPTY_CONTENT.ai, greeting: t('greetingDefault') } : EMPTY_CONTENT[newType]}
           onCancel={() => setNewType(null)}
           onSave={(content) => {
             addBlock(newType, content);
@@ -51,7 +53,7 @@ export function BlocksPanel({ openBlocks, onOpen, onClose }: BlocksPanelProps) {
           <span className="min-w-0 truncate">{t('deleted', { name: nameOf(deleted.block) })}</span>
           <Button
             variant="quiet"
-            disabled={blocks.length >= MAX_BLOCKS}
+            disabled={!canAddBlock(blocks, deleted.block.type)}
             onClick={() => {
               restoreBlock(deleted.block, deleted.index);
               setDeleted(null);
@@ -70,9 +72,11 @@ export function BlocksPanel({ openBlocks, onOpen, onClose }: BlocksPanelProps) {
       )}
 
       <SortableBlocks openBlocks={openBlocks} onOpen={onOpen} onClose={onClose} onDeleted={(block, index) => setDeleted({ block, index })} />
+      {blocks.some((block) => block.type === 'ai') && <AiKnowledge />}
 
       {picking && (
         <BlockPicker
+          canAdd={(type) => canAddBlock(blocks, type)}
           onClose={() => setPicking(false)}
           onPick={(type) => {
             setPicking(false);

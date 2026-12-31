@@ -13,9 +13,10 @@ type PageViewProps = {
   onEditBlock?: (id: string) => void;
   onLinkClick?: (id: string) => void;
   footer?: ReactNode;
+  username?: string;
 };
 
-export function PageView({ page, emptyText, onEditBlock, onLinkClick, footer }: PageViewProps) {
+export function PageView({ page, emptyText, onEditBlock, onLinkClick, footer, username }: PageViewProps) {
   const { theme } = page;
   const blocks = page.blocks.filter((block) => block.isVisible);
   const t = useTranslations('blocks');
@@ -42,7 +43,7 @@ export function PageView({ page, emptyText, onEditBlock, onLinkClick, footer }: 
             {blocks.map((block) => (
               <li key={block.id} id={`block-${block.id}`} className="relative scroll-mt-6">
                 <div inert={Boolean(onEditBlock)} onClick={(event) => (event.target as Element).closest('a') && onLinkClick?.(block.id)}>
-                  <BlockView block={block} theme={theme} />
+                  <BlockView block={block} theme={theme} username={username} />
                 </div>
                 {onEditBlock && (
                   <button

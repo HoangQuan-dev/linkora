@@ -18,6 +18,19 @@ export type StatsDays = 7 | 30 | 90;
 export type PageStats = {
   views: number;
   clicks: number;
+  chats: number;
   daily: { date: string; views: number; clicks: number }[];
   links: { blockId: string; clicks: number }[];
+};
+
+export type KnowledgeFile = {
+  id: string;
+  name: string;
+  status: 'waiting' | 'ready' | 'failed';
+  error: 'unreadable' | 'encrypted' | 'no_text' | 'too_long' | 'download' | null;
+};
+export type Knowledge = {
+  /** outdated: a newer version is published than the one the AI has read. */
+  state: 'off' | 'unpublished' | 'outdated' | 'indexing' | 'ready' | 'failed';
+  files: KnowledgeFile[];
 };
