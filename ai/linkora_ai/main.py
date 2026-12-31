@@ -1,3 +1,4 @@
+import asyncio
 import logging
 import secrets
 from contextlib import asynccontextmanager
@@ -12,6 +13,7 @@ from pydantic import BaseModel, Field, StringConstraints
 from .chat import Message, Service, chat, confirm_request, read_chat
 from .config import Settings
 from .db import create_pool, create_state_pool
+from .drafts import draft_blocks
 from .emails import send_lead_emails
 from .fake_models import FakeModels
 from .graph import open_graph
@@ -19,7 +21,12 @@ from .indexing import build_index
 from .models import GeminiModels
 
 logging.basicConfig(level=logging.INFO)
+logger = logging.getLogger(__name__)
 
+# Both tries of the model together
+DRAFT_SECONDS = 20
+
+MessageText = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
 Username = Annotated[str, Field(max_length=30)]
 
 
@@ -36,7 +43,7 @@ class IndexRequest(BaseModel):
 class ChatRequest(BaseModel):
     username: Username
     visitorId: UUID
-    message: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
+    message: MessageText
     isOwner: bool
     startLead: bool = False
 
@@ -47,6 +54,10 @@ class ConfirmRequest(BaseModel):
     confirmationId: UUID
     agree: bool
     isOwner: bool
+
+
+class DraftRequest(BaseModel):
+    command: MessageText
 
 
 def _service(request: Request) -> Service:
@@ -96,6 +107,19 @@ def create_app(settings: Settings) -> FastAPI:
     async def confirm(body: ConfirmRequest, request: Request):
         confirmation_id = str(body.confirmationId)
         return await confirm_request(_service(request), body.username, str(body.visitorId), confirmation_id, body.agree, body.isOwner)
+
+    @app.post("/v1/blocks/draft", dependencies=website_only)
+    async def draft(body: DraftRequest, request: Request):
+        """Stores nothing; the page changes only when the owner adds the blocks."""
+        try:
+            async with asyncio.timeout(DRAFT_SECONDS):
+                return await draft_blocks(request.app.state.models, body.command)
+        except TimeoutError:
+            raise HTTPException(504) from None
+        except Exception as error:
+            # The error can hold the owner's text, so only its kind is logged
+            logger.error("Block drafts failed: %s", type(error).__name__)
+            raise HTTPException(502) from None
 
     @app.post("/v1/leads/notify", dependencies=website_only)
     async def notify(request: Request):

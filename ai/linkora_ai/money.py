@@ -93,7 +93,8 @@ def _spoken(match: re.Match) -> float:
     return (_parse(match[1]) + int(match[3]) / 1000) * SCALES[match[2]]
 
 
-def unsupported_amounts(answer: str, sources: str) -> list[str]:
+def unsupported_amounts(answer: str, sources: str, *, every_number: bool = False) -> list[str]:
+    """`every_number`: also checks numbers that have nothing to do with prices, such as "100 photos"."""
     answer, sources = (unicodedata.normalize("NFC", text).lower() for text in (answer, sources))
     known = _amounts(sources) | {("", _spoken(match)): match[0] for match in SPOKEN.finditer(sources)}
     known_values = {value for _, value in known}
@@ -114,7 +115,7 @@ def unsupported_amounts(answer: str, sources: str) -> list[str]:
     # Near a word about prices, any number must come from the sources, also without a unit
     known_values |= {_parse(number) for number in re.findall(NUMBER, sources)}
     for sentence in re.split(r"(?<=[.!?])\s+|\n", answer):
-        if PRICE.search(sentence):
+        if every_number or PRICE.search(sentence):
             rest = AMOUNT.sub(lambda match: " " if match["scale"] or match["currency"] or match["before"] else match[0], sentence)
             missing += [number for number in re.findall(NUMBER, rest) if _parse(number) not in known_values]
     return missing
