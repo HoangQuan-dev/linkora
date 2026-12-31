@@ -1,65 +1,29 @@
 """Turns a command of the page's owner into block contents. The model writes them; code removes facts it was not told."""
 
 import logging
-import re
 
+from .facts import find_address, is_told
 from .models import BlockDrafts, DraftBlock, Models, Usage
-from .money import unsupported_amounts
 
 logger = logging.getLogger(__name__)
 
-EMAIL = r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+"
-WEBSITE = r"(?:https?://)?(?:[a-z0-9-]+\.)+[a-z]{2,}(?:[/?#]\S*)?"
-ADDRESS = re.compile(rf"(?<![\w@./-])(?:{EMAIL}|{WEBSITE})(?!\w)", re.IGNORECASE)
-PHONE = re.compile(r"(?<![\w.,])(?:\+|0)\d(?:[ .()-]{0,2}\d){6,13}(?!\d)")
-# "Gói 1" or "Gói 1: Cơ bản", but not "Bảo hành 2 năm"
-TITLE_NUMBER = re.compile(r"(?<![\w.,])[1-9](?=\s*(?:$|[:–-]))")
-
-
-def _address_key(address: str) -> str:
-    return re.sub(r"^(?:https?://)?(?:www\.)?", "", address.casefold()).rstrip("/")
-
-
-def _phone_key(phone: str) -> str:
-    return re.sub(r"\D", "", phone)
-
-
-def _find_addresses(text: str) -> tuple[dict[str, str], str]:
-    """Maps every web address, email and phone number to its spelling, and returns the text without them."""
-    found: dict[str, str] = {}
-
-    def take_address(match: re.Match) -> str:
-        address = match[0].rstrip(".,;:!?)\"'")
-        found[_address_key(address)] = address
-        return " "
-
-    def take_phone(match: re.Match) -> str:
-        found[_phone_key(match[0])] = match[0]
-        return " "
-
-    return found, PHONE.sub(take_phone, ADDRESS.sub(take_address, text))
-
-
-def is_told(text: str, command: str, *, is_title: bool = False) -> bool:
-    """Whether every number and address in the text is in the command. Other claims are for the owner to check."""
-    addresses, words = _find_addresses(text)
-    told_addresses, told_words = _find_addresses(command)
-    if is_title:
-        words = TITLE_NUMBER.sub(" ", words)
-    return addresses.keys() <= told_addresses.keys() and not unsupported_amounts(words, told_words, every_number=True)
-
 
 def to_content(block: DraftBlock, command: str) -> dict:
-    """The block as the page stores it. What the owner did not say is empty."""
-    told_addresses, _ = _find_addresses(command)
+    """The block as the page stores it. What the owner did not say is empty, and `isTrimmed` tells that the model had written it."""
+    is_trimmed = False
 
     def told(text: str, is_title: bool = False) -> str:
-        return text if is_told(text, command, is_title=is_title) else ""
+        nonlocal is_trimmed
+        if is_told(text, command, is_title=is_title):
+            return text
+        is_trimmed = True
+        return ""
 
     def address(text: str) -> str:
-        text = re.sub(r"^(?:tel|mailto):", "", text.strip())
-        # The owner's own spelling, because a model may change the case of a path
-        return told_addresses.get(_address_key(text)) or told_addresses.get(_phone_key(text), "")
+        nonlocal is_trimmed
+        found = find_address(text, command)
+        is_trimmed = is_trimmed or bool(text and not found)
+        return found
 
     title = told(block.title, is_title=True)
     body = told(block.body)
@@ -80,7 +44,7 @@ def to_content(block: DraftBlock, command: str) -> dict:
             content = {"items": items or [{"question": "", "answer": ""}]}
         case "custom":
             content = {"title": title, "imageUrl": "", "imageAlt": "", "body": body, "buttons": buttons}
-    return {"type": block.type, "content": content}
+    return {"type": block.type, "content": content, "isTrimmed": is_trimmed}
 
 
 async def draft_blocks(models: Models, command: str) -> dict:

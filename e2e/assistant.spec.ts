@@ -24,7 +24,7 @@ test('a price list is drafted, corrected, added and published', async ({ page, b
   await openAssistant(page);
   await ask(page, 'Add 3 packages: $200, $500 and $900');
   await expect(drafts(page)).toHaveCount(3);
-  await expect(drafts(page).nth(1).getByText('$500')).toBeVisible();
+  await expect(drafts(page).nth(1).getByText('$500').first()).toBeVisible();
 
   await page.getByRole('button', { name: 'Edit Package 1' }).click();
   const form = page.getByRole('form', { name: 'Service or product' });
@@ -62,7 +62,7 @@ test('a question needs an answer before it can be added', async ({ page }) => {
   const form = page.getByRole('form', { name: 'Questions and answers' });
   await form.getByLabel('Answer').fill('Two days.');
   await form.getByRole('button', { name: 'Save' }).click();
-  await expect(drafts(page).getByText('Two days.')).toBeVisible();
+  await expect(drafts(page).getByText('Two days.').first()).toBeVisible();
   await addAll(page).click();
   await expect(page.getByText('1/50 items')).toBeVisible();
 });
@@ -149,6 +149,10 @@ test('waiting drafts hold back publishing, and a new command asks before replaci
   await expect(drafts(page)).toHaveCount(3);
 
   await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Keep these' }).click();
+  await expect(drafts(page)).toHaveCount(3);
+  await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Discard' }).click();
   await expect(page.getByText('You are still editing something')).toHaveCount(0);
   await expect(page.getByText('0/50 items')).toBeVisible();
 });
@@ -177,4 +181,45 @@ test('an expired session asks to sign in and keeps the command', async ({ page, 
   await ask(page, 'Add 2 packages');
   await expect(page.getByRole('dialog').getByLabel('Password', { exact: true })).toBeVisible();
   await expect(command(page)).toHaveValue('Add 2 packages');
+});
+
+test('stopping twice does not close the assistant, and drafts wait while new ones are written', async ({ page }) => {
+  await signUp(page);
+  await openAssistant(page);
+  await ask(page, 'Add 2 packages');
+  await expect(drafts(page)).toHaveCount(2);
+  await page.route(ROUTE, () => {});
+  const waiting = page.locator('[inert]').filter({ has: page.getByRole('list', { name: 'Drafts' }) });
+  await page.getByRole('button', { name: 'Create drafts' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Replace' }).click();
+  // Corrections made now would be lost when the new drafts arrive
+  await expect(waiting).toHaveCount(1);
+  await expect(page.getByRole('button', { name: 'Cancel', exact: true })).toBeDisabled();
+  const stop = await page.getByRole('button', { name: 'Stop' }).boundingBox();
+  await page.mouse.dblclick(stop!.x + stop!.width / 2, stop!.y + stop!.height / 2);
+  await expect(command(page)).toHaveValue('Add 2 packages');
+  await expect(drafts(page)).toHaveCount(2);
+  await expect(waiting).toHaveCount(0);
+});
+
+test('a screen reader hears the drafts, and the owner sees what was left out', async ({ page }) => {
+  await signUp(page);
+  const content = { title: 'Portrait', description: 'One hour outdoors', imageUrl: '', price: '', button: { label: 'Book', url: 'lan.vn' } };
+  await page.route(ROUTE, (route) => route.fulfill({ json: { refused: 'none', blocks: [{ type: 'service', isTrimmed: true, content }] } }));
+  await openAssistant(page);
+  await ask(page, 'Add a portrait session');
+  await expect(drafts(page)).toMatchAriaSnapshot(`
+    - listitem:
+      - paragraph: Service or product
+      - paragraph: Portrait
+      - paragraph: One hour outdoors
+      - paragraph: Book
+      - paragraph: https://lan.vn/
+      - paragraph: /does not match your description/
+      - button "Edit Portrait"
+      - button "Remove Portrait"
+  `);
+  await page.getByRole('button', { name: 'Edit Portrait' }).click();
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByText('does not match your description')).toHaveCount(0);
 });

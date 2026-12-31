@@ -1,14 +1,13 @@
 from collections import Counter
 from dataclasses import replace
 
-from evals.drafts import DraftGrade, count_removed, draft_all, grade_drafts
+from evals.drafts import DraftGrade, draft_all, grade_drafts
 from evals.pages import LONG_PAGE, PAGES, PLACES, SEARCHES, block_id
 from evals.run import converse, grade, grade_request, load_commands, load_conversations, load_questions
-from linkora_ai.drafts import is_told
+from linkora_ai.facts import is_told
 from linkora_ai.graph import Confirmation, Reply
 from linkora_ai.indexing import SHORT_TOKENS, build_index, page_schema
 from linkora_ai.knowledge import Section, estimate_tokens, page_sections
-from linkora_ai.models import BlockDrafts, DraftBlock
 
 
 def test_the_set_is_complete():
@@ -117,11 +116,6 @@ def test_grading_drafts():
     assert graded(right[0]) == DraftGrade(False, False, True)
     assert graded(*right, refused="picture") == DraftGrade(False, True, True)
     assert grade_drafts(expected, None) == DraftGrade(False, False, False)
-
-
-def test_counting_what_code_removed():
-    blocks = [DraftBlock(type="service", title="Gói 1", price="5 triệu"), DraftBlock(type="service", title="Gói 2", price="2 triệu")]
-    assert count_removed(BlockDrafts(blocks=blocks), "thêm 2 gói, gói đầu 5 triệu") == 1
 
 
 async def test_drafting_runs_to_the_end(models):

@@ -13,10 +13,12 @@ import { COMMAND_LIMIT, missingFields, readDraftReply, type DraftError, type Dra
 import type { BlockData } from '@/lib/page/blocks';
 import { MAX_BLOCKS } from '@/lib/page/schema';
 import { gradientCss } from '@/lib/page/themes';
+import { cn } from '@/lib/utils';
 import { useEditor } from '../EditorContext';
 import { BlockForm } from './BlockForm';
 
 type BlockAssistantProps = { onAdded: (count: number) => void; onCancel: () => void; onSignedOut: () => void };
+type Draft = { block: BlockData; isTrimmed: boolean };
 type Problem = Exclude<DraftError, 'signed_out'> | Exclude<DraftRefusal, 'none'>;
 
 const EXAMPLES = ['prices', 'questions', 'about'] as const;
@@ -30,16 +32,16 @@ export function BlockAssistant({ onAdded, onCancel, onSignedOut }: BlockAssistan
   const countOpenChanges = useEditor((state) => state.countOpenChanges);
   const room = useEditor((state) => MAX_BLOCKS - state.draft.blocks.length);
   const [command, setCommand] = useState('');
-  const [drafts, setDrafts] = useState<BlockData[]>([]);
+  const [drafts, setDrafts] = useState<Draft[]>([]);
   const [editing, setEditing] = useState<string[]>([]);
   const [problem, setProblem] = useState<Problem | null>(null);
   const [isWorking, setIsWorking] = useState(false);
-  const [isReplacing, setIsReplacing] = useState(false);
+  const [asking, setAsking] = useState<'replace' | 'discard' | null>(null);
   const request = useRef<AbortController | null>(null);
   const section = useRef<HTMLElement>(null);
   const result = useRef<HTMLHeadingElement>(null);
   const hasWork = command.trim() !== '' || drafts.length > 0;
-  const isComplete = editing.length === 0 && drafts.every((draft) => missingFields(draft).length === 0);
+  const isComplete = editing.length === 0 && drafts.every(({ block }) => missingFields(block).length === 0);
 
   useEffect(() => {
     section.current?.querySelector('textarea')?.focus();
@@ -55,7 +57,7 @@ export function BlockAssistant({ onAdded, onCancel, onSignedOut }: BlockAssistan
   async function ask() {
     const current = new AbortController();
     request.current = current;
-    setIsReplacing(false);
+    setAsking(null);
     setProblem(null);
     setIsWorking(true);
     const reply = await fetch('/api/blocks/draft', {
@@ -72,7 +74,7 @@ export function BlockAssistant({ onAdded, onCancel, onSignedOut }: BlockAssistan
     if (reply.refused !== 'none') setProblem(reply.refused);
     if (reply.blocks.length === 0) return;
     setEditing([]);
-    setDrafts(reply.blocks.map((draft) => ({ ...draft, id: crypto.randomUUID(), isVisible: true })));
+    setDrafts(reply.blocks.map(({ isTrimmed, ...draft }) => ({ block: { ...draft, id: crypto.randomUUID(), isVisible: true }, isTrimmed })));
   }
 
   useEffect(() => {
@@ -85,7 +87,7 @@ export function BlockAssistant({ onAdded, onCancel, onSignedOut }: BlockAssistan
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (drafts.length > 0) setIsReplacing(true);
+    if (drafts.length > 0) setAsking('replace');
     else void ask();
   }
 
@@ -130,13 +132,13 @@ export function BlockAssistant({ onAdded, onCancel, onSignedOut }: BlockAssistan
           <Button type="submit" variant={drafts.length > 0 ? 'secondary' : 'primary'} disabled={isWorking || command.trim() === ''}>
             {t('create')}
           </Button>
-          {isWorking ? (
+          <Button variant="secondary" disabled={isWorking} onClick={() => (drafts.length > 0 ? setAsking('discard') : onCancel())}>
+            {common('cancel')}
+          </Button>
+          {/* Not in the place of Cancel, which a second click would press */}
+          {isWorking && (
             <Button variant="secondary" onClick={stop}>
               {t('stop')}
-            </Button>
-          ) : (
-            <Button variant="secondary" onClick={onCancel}>
-              {common('cancel')}
             </Button>
           )}
           <p role="status" className="flex items-center gap-2 text-sm text-muted">
@@ -152,7 +154,8 @@ export function BlockAssistant({ onAdded, onCancel, onSignedOut }: BlockAssistan
       </form>
 
       {drafts.length > 0 && (
-        <div className="space-y-4 border-t border-line pt-5">
+        // Corrections made while new drafts are written would be lost
+        <div inert={isWorking} className={cn('space-y-4 border-t border-line pt-5', isWorking && 'opacity-50')}>
           <div>
             <h3 ref={result} tabIndex={-1} className="font-semibold outline-none">
               {t('drafts')}
@@ -161,22 +164,23 @@ export function BlockAssistant({ onAdded, onCancel, onSignedOut }: BlockAssistan
           </div>
           <ul aria-label={t('drafts')} className="space-y-5">
             {drafts.map((draft) => (
-              <li key={draft.id}>
-                {editing.includes(draft.id) ? (
+              <li key={draft.block.id}>
+                {editing.includes(draft.block.id) ? (
                   <BlockForm
-                    type={draft.type}
-                    initial={draft.content}
-                    onCancel={() => closeForm(draft.id)}
+                    type={draft.block.type}
+                    initial={draft.block.content}
+                    onCancel={() => closeForm(draft.block.id)}
                     onSave={(content) => {
-                      setDrafts((all) => all.map((other) => (other.id === draft.id ? ({ ...other, content } as BlockData) : other)));
-                      closeForm(draft.id);
+                      const corrected = { block: { ...draft.block, content } as BlockData, isTrimmed: false };
+                      setDrafts((all) => all.map((other) => (other.block.id === draft.block.id ? corrected : other)));
+                      closeForm(draft.block.id);
                     }}
                   />
                 ) : (
                   <DraftPreview
-                    draft={draft}
-                    onEdit={() => setEditing((open) => [...open, draft.id])}
-                    onRemove={() => setDrafts((all) => all.filter((other) => other.id !== draft.id))}
+                    {...draft}
+                    onEdit={() => setEditing((open) => [...open, draft.block.id])}
+                    onRemove={() => setDrafts((all) => all.filter((other) => other.block.id !== draft.block.id))}
                   />
                 )}
               </li>
@@ -184,18 +188,18 @@ export function BlockAssistant({ onAdded, onCancel, onSignedOut }: BlockAssistan
           </ul>
           {drafts.length > room && <Notice tone="bad">{t('noRoom', { count: room })}</Notice>}
           {!isComplete && <p className="text-sm text-muted">{t('finishFirst')}</p>}
-          <Button disabled={!isComplete || isWorking || drafts.length > room} onClick={() => addBlocks(drafts) && onAdded(drafts.length)}>
+          <Button disabled={!isComplete || isWorking || drafts.length > room} onClick={() => addBlocks(drafts.map(({ block }) => block)) && onAdded(drafts.length)}>
             {t('add', { count: drafts.length })}
           </Button>
         </div>
       )}
 
-      {isReplacing && (
-        <Dialog title={t('replaceTitle')} onClose={() => setIsReplacing(false)}>
-          <p>{t('replaceBody')}</p>
+      {asking && (
+        <Dialog title={t(`${asking}.title`)} onClose={() => setAsking(null)}>
+          <p>{t(`${asking}.body`)}</p>
           <div className="flex flex-wrap gap-2">
-            <Button onClick={ask}>{t('replace')}</Button>
-            <Button variant="secondary" onClick={() => setIsReplacing(false)}>
+            <Button onClick={asking === 'replace' ? ask : onCancel}>{t(`${asking}.confirm`)}</Button>
+            <Button variant="secondary" onClick={() => setAsking(null)}>
               {t('keep')}
             </Button>
           </div>
@@ -205,13 +209,19 @@ export function BlockAssistant({ onAdded, onCancel, onSignedOut }: BlockAssistan
   );
 }
 
-function DraftPreview({ draft, onEdit, onRemove }: { draft: BlockData; onEdit: () => void; onRemove: () => void }) {
+/** Every text of a block, in reading order. */
+function textsOf(content: unknown): string[] {
+  if (typeof content === 'string') return content ? [content] : [];
+  return content && typeof content === 'object' ? Object.values(content).flatMap(textsOf) : [];
+}
+
+function DraftPreview({ block, isTrimmed, onEdit, onRemove }: Draft & { onEdit: () => void; onRemove: () => void }) {
   const t = useTranslations('assistant');
   const types = useTranslations('blocks.types');
-  const name = useBlockName()(draft);
+  const name = useBlockName()(block);
   const theme = useEditor((state) => state.draft.theme);
   const picture = useRef<HTMLDivElement>(null);
-  const isMissing = missingFields(draft).length > 0;
+  const isMissing = missingFields(block).length > 0;
 
   useEffect(() => {
     // The answers are what the owner has to check
@@ -221,7 +231,7 @@ function DraftPreview({ draft, onEdit, onRemove }: { draft: BlockData; onEdit: (
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-x-3">
-        <p className="font-semibold">{types(draft.type)}</p>
+        <p className="font-semibold">{types(block.type)}</p>
         {isMissing && (
           <p className="flex items-center gap-1.5 text-sm font-semibold text-bad">
             <CircleAlert className="size-4" aria-hidden />
@@ -235,8 +245,15 @@ function DraftPreview({ draft, onEdit, onRemove }: { draft: BlockData; onEdit: (
         className="rounded-xl border border-line p-3"
         style={{ backgroundColor: theme.backgroundColor, backgroundImage: theme.backgroundGradient && gradientCss(theme.backgroundGradient), color: theme.textColor }}
       >
-        <BlockView block={draft} theme={theme} />
+        <BlockView block={block} theme={theme} />
       </div>
+      {/* The picture above cannot be used, so screen readers skip it */}
+      <div className="sr-only">
+        {textsOf(block.content).map((text, index) => (
+          <p key={index}>{text}</p>
+        ))}
+      </div>
+      {isTrimmed && <p className="text-sm text-muted">{t('trimmed')}</p>}
       <div className="flex gap-2">
         <Button variant="secondary" aria-label={t(isMissing ? 'fillNamed' : 'editNamed', { name })} onClick={onEdit}>
           {t(isMissing ? 'fill' : 'edit')}

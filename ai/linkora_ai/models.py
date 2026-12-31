@@ -9,7 +9,7 @@ from google import genai
 from google.genai import types
 from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_google_genai import ChatGoogleGenerativeAI
-from pydantic import BaseModel, Field, StringConstraints, field_validator, model_validator
+from pydantic import BaseModel, Field, StringConstraints, ValidationError, field_validator, model_validator
 
 from .config import Settings
 from .knowledge import Section
@@ -61,23 +61,25 @@ def _text(limit: int):
 
 class QuestionAndAnswer(BaseModel):
     question: _text(200)
-    answer: _text(1000) = Field(default="", description="Empty when the command does not tell the answer")
+    answer: _text(1000) = Field(default="", description="Empty when the command does not tell the answer; at most 1000 characters")
 
 
 class DraftBlock(BaseModel):
     """One flat shape for all kinds, because models fill in unions unreliably. Lengths are those of the page."""
 
     type: Literal["link", "social", "text", "service", "faq", "custom"]
-    title: _text(100) = Field(default="", description="Heading, or the name of the link or service")
-    body: _text(2000) = Field(default="", description="Paragraph, or the description of the service (at most 1000 characters)")
-    price: _text(40) = Field(default="", description="service only: the price as the command writes it")
+    title: _text(100) = Field(default="", description="Heading, or the name of the link or service; at most 100 characters")
+    body: _text(2000) = Field(default="", description="Paragraph, at most 2000 characters; for a service its description, at most 1000")
+    price: _text(40) = Field(default="", description="service only: the price as the command writes it, at most 40 characters")
     addresses: list[_text(2048)] = Field(
         default=[],
         max_length=10,
         description="Web addresses, emails or phone numbers copied from the command. link: one. social: one for each account. "
         "service and custom: one for each button, in the same order",
     )
-    button_labels: list[_text(40)] = Field(default=[], max_length=2, description="service: at most one button. custom: at most two")
+    button_labels: list[_text(40)] = Field(
+        default=[], max_length=2, description="service: at most one button. custom: at most two. At most 40 characters each"
+    )
     questions: list[QuestionAndAnswer] = Field(default=[], max_length=20, description="faq only")
 
     @model_validator(mode="after")
@@ -187,6 +189,14 @@ def _as_json(**data) -> HumanMessage:
     return HumanMessage(json.dumps(data, ensure_ascii=False))
 
 
+def _reason(error: BaseException | None) -> str:
+    """What was wrong, without the reply itself, which can be long and hold someone's text."""
+    cause = error and error.__cause__
+    if isinstance(cause, ValidationError):
+        return "; ".join(f"{'.'.join(map(str, issue['loc']))}: {issue['msg']}" for issue in cause.errors())
+    return "not valid JSON"
+
+
 class GeminiModels:
     def __init__(self, settings: Settings):
         key = settings.gemini_api_key
@@ -203,7 +213,7 @@ class GeminiModels:
         usage.input_tokens += spent.get("input_tokens", 0)
         usage.output_tokens += spent.get("output_tokens", 0)
         if result["parsed"] is None:
-            raise ValueError(f"The model did not return a valid {schema.__name__}: {result['parsing_error']}")
+            raise ValueError(f"The model did not return a valid {schema.__name__}: {_reason(result['parsing_error'])}")
         return result["parsed"]
 
     async def route(self, question: Question) -> Route:

@@ -34,9 +34,9 @@ Search is measured apart, with 20 questions on one page of 40 photo locations. S
 | --- | --- |
 | `kinds`: the right blocks in the right order, or the right reason for none | 18 of 20 |
 | `facts`: every told fact in its own field, such as each price with its own package | 18 of 20 |
-| `nothing`: nothing filled in that the command does not say | 20 of 20 |
+| `nothing`: the listed fields are empty and the listed words are not there | 20 of 20 |
 
-The run also counts the blocks from which code removed an invented number or address, before the owner would see them. A high count means the rules for the model need work. Code cannot find invented claims without a number, such as "nationwide delivery", so read the `-drafts` file for those.
+The run also counts the blocks from which code removed an invented number or address, before the owner would see them. A high count means the rules for the model need work. Neither check finds every invented claim, such as "nationwide delivery", so read the `-drafts` file and fill in `person_check`.
 
 ## Read the result
 

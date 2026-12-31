@@ -457,9 +457,6 @@
     "add": "Add to the page ({count})",
     "added": "Added {count, plural, one {# item} other {# items}} at the end of your page.",
     "noRoom": "There is room for {count, plural, one {# more item} other {# more items}}. Remove some before adding.",
-    "replaceTitle": "Replace these drafts?",
-    "replaceBody": "Drafts you have not added to the page will be replaced by new ones.",
-    "replace": "Replace",
     "keep": "Keep these",
     "problems": {
       "limit": "You have used the AI 30 times today. You can still add content yourself.",
@@ -468,6 +465,17 @@
       "picture": "The AI cannot make pictures. Choose Add content, then Pictures, and upload your own.",
       "ask_ai": "Choose Add content, then Ask AI, to add this.",
       "unclear": "It is not clear what you want to add. Describe it in more detail."
-    }
+    },
+    "replace": {
+      "title": "Replace these drafts?",
+      "body": "Drafts you have not added to the page will be replaced by new ones.",
+      "confirm": "Replace"
+    },
+    "discard": {
+      "title": "Discard these drafts?",
+      "body": "Drafts you have not added to the page will be lost.",
+      "confirm": "Discard"
+    },
+    "trimmed": "The AI wrote something that does not match your description, so it was left empty. Check it and fill it in if needed."
   }
 }

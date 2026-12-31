@@ -29,23 +29,23 @@ CURRENCIES = {
 }  # fmt: skip
 
 
-def _any(words) -> str:
+def any_of(words) -> str:
     return "|".join(re.escape(word) for word in sorted(words, key=len, reverse=True))
 
 
 NUMBER = r"\d+(?:[.,]\d+)*"
-SCALE = rf"(?:{_any(SCALES)})(?!\w)"
+SCALE = rf"(?:{any_of(SCALES)})(?!\w)"
 AMOUNT = re.compile(
-    rf"(?<![\w.,])(?:(?P<before>{_any(CURRENCIES.keys() - {'%', 'percent', 'phần trăm'})})\s?)?"
-    rf"(?:(?P<low>{NUMBER})\s*(?:-|–|đến|tới|to)\s*)?(?P<number>{NUMBER}|(?:{_any(DIGIT_WORDS)})(?=\s))"
-    rf"(?:\s*(?P<scale>{_any(SCALES)})(?:(?P<rest>\d{{1,3}})|\s+(?P<half>rưỡi)|\s+(?P<more>{NUMBER})\s*(?P<more_scale>{SCALE}))?(?!\w))?"
-    rf"(?:\s*(?P<currency>{_any(CURRENCIES)})(?!\w))?"
+    rf"(?<![\w.,])(?:(?P<before>{any_of(CURRENCIES.keys() - {'%', 'percent', 'phần trăm'})})\s?)?"
+    rf"(?:(?P<low>{NUMBER})\s*(?:-|–|đến|tới|to)\s*)?(?P<number>{NUMBER}|(?:{any_of(DIGIT_WORDS)})(?=\s))"
+    rf"(?:\s*(?P<scale>{any_of(SCALES)})(?:(?P<rest>\d{{1,3}})|\s+(?P<half>rưỡi)|\s+(?P<more>{NUMBER})\s*(?P<more_scale>{SCALE}))?(?!\w))?"
+    rf"(?:\s*(?P<currency>{any_of(CURRENCIES)})(?!\w))?"
 )
 # "5 triệu 200" is 5.200.000, but in "5 triệu 200 ảnh" the second number is something else
 SPOKEN = re.compile(rf"({NUMBER})\s*(triệu|tr|tỷ|tỉ)\s+(\d{{3}})(?!\w|[.,]\d)")
 WORDY = re.compile(
-    rf"\b(?P<number>(?:(?:{_any([*DIGIT_WORDS, *OTHER_WORDS])})[\s-]+)+)"
-    rf"(?:{_any([word for word in (*SCALES, *CURRENCIES) if len(word) > 1])})\b"
+    rf"\b(?P<number>(?:(?:{any_of([*DIGIT_WORDS, *OTHER_WORDS])})[\s-]+)+)"
+    rf"(?:{any_of([word for word in (*SCALES, *CURRENCIES) if len(word) > 1])})\b"
 )
 HALF = re.compile(r"\bhalf[\s-]+(?:(?:of\s+)?the\s+)?(?:price|cost|fee|off)\b|\bnửa\s+(?:giá|tiền|phí)|(?:giảm|bớt)\s+(?:một\s+)?nửa\b")
 FREE = re.compile(r"miễn phí|(?<!feel )\bfree\b(?! to\b| time\b)")

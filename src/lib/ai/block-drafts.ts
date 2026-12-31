@@ -7,15 +7,18 @@ const DRAFT_TYPES = ['link', 'social', 'text', 'service', 'faq', 'custom'] as co
 type DraftType = (typeof DRAFT_TYPES)[number];
 export type BlockDraft = { [Type in DraftType]: { type: Type; content: BlockContent[Type] } }[DraftType];
 
+/** `isTrimmed`: the AI wrote something the command does not say, and it was taken out. */
+type AiDraft = BlockDraft & { isTrimmed: boolean };
+
 const replySchema = z.object({
-  blocks: z.array(z.object({ type: z.enum(DRAFT_TYPES), content: z.unknown() })).max(6),
+  blocks: z.array(z.object({ type: z.enum(DRAFT_TYPES), content: z.unknown(), isTrimmed: z.boolean() })).max(6),
   /** What the assistant could not make; there can be blocks as well. */
   refused: z.enum(['none', 'picture', 'ask_ai', 'unclear']),
 });
 
 export type DraftRefusal = z.infer<typeof replySchema>['refused'];
 export type DraftError = 'signed_out' | 'limit' | 'unavailable' | 'failed';
-export type DraftReply = { ok: true; blocks: BlockDraft[]; refused: DraftRefusal } | { ok: false; reason: DraftError };
+export type DraftReply = { ok: true; blocks: AiDraft[]; refused: DraftRefusal } | { ok: false; reason: DraftError };
 
 const ERRORS: Record<number, DraftError> = { 401: 'signed_out', 429: 'limit', 503: 'unavailable' };
 
@@ -36,7 +39,7 @@ export async function readDraftReply(response: Response): Promise<DraftReply> {
   if (!response.ok) return { ok: false, reason: ERRORS[response.status] ?? 'failed' };
   const reply = replySchema.safeParse(await response.json().catch(() => null));
   if (!reply.success) return { ok: false, reason: 'failed' };
-  const blocks = reply.data.blocks.map(({ type, content }) => ({ type, content: tidyContent(content) }));
+  const blocks = reply.data.blocks.map((draft) => ({ ...draft, content: tidyContent(draft.content) }));
   if (!blocks.every(isUsable)) return { ok: false, reason: 'failed' };
-  return { ok: true, blocks: blocks as BlockDraft[], refused: reply.data.refused };
+  return { ok: true, blocks: blocks as AiDraft[], refused: reply.data.refused };
 }

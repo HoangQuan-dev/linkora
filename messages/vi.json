@@ -457,9 +457,6 @@
     "add": "Thêm vào trang ({count})",
     "added": "Đã thêm {count} mục vào cuối trang.",
     "noRoom": "Trang chỉ còn chỗ cho {count} mục. Bỏ bớt trước khi thêm.",
-    "replaceTitle": "Thay các bản nháp đang có?",
-    "replaceBody": "Các bản nháp chưa thêm vào trang sẽ bị thay bằng bản mới.",
-    "replace": "Thay",
     "keep": "Giữ bản này",
     "problems": {
       "limit": "Hôm nay bạn đã dùng hết 30 lượt tạo bằng AI. Bạn vẫn thêm nội dung bằng tay được.",
@@ -468,6 +465,17 @@
       "picture": "AI chưa tạo được ảnh. Bấm Thêm nội dung, chọn Ảnh rồi tải ảnh của bạn lên.",
       "ask_ai": "Bấm Thêm nội dung rồi chọn Hỏi AI để tạo mục này.",
       "unclear": "Mình chưa hiểu bạn muốn thêm gì. Bạn viết cụ thể hơn nhé."
-    }
+    },
+    "replace": {
+      "title": "Thay các bản nháp đang có?",
+      "body": "Các bản nháp chưa thêm vào trang sẽ bị thay bằng bản mới.",
+      "confirm": "Thay"
+    },
+    "discard": {
+      "title": "Bỏ các bản nháp?",
+      "body": "Các bản nháp chưa thêm vào trang sẽ mất.",
+      "confirm": "Bỏ bản nháp"
+    },
+    "trimmed": "AI viết một chỗ không khớp với mô tả của bạn nên chỗ đó được để trống. Bạn kiểm tra và điền lại nếu cần."
   }
 }

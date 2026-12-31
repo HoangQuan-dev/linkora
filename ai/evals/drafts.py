@@ -5,8 +5,8 @@ import json
 from dataclasses import dataclass
 from functools import reduce
 
-from linkora_ai.drafts import draft_blocks, to_content
-from linkora_ai.models import BlockDrafts, Models
+from linkora_ai.drafts import draft_blocks
+from linkora_ai.models import Models
 from linkora_ai.money import unsupported_amounts
 
 # How many of the 20 must be right
@@ -17,7 +17,7 @@ DRAFT_TARGETS = {"kinds": 18, "facts": 18, "nothing": 20}
 class DraftGrade:
     kinds: bool
     facts: bool
-    # Nothing is filled in that the command does not say
+    # The fields and words that would be invented most likely are not there
     nothing: bool
 
 
@@ -54,38 +54,13 @@ def grade_drafts(expected: dict, result: dict | None) -> DraftGrade:
     return DraftGrade(has_kinds, all(facts), not any(filled) and not has_forbidden)
 
 
-def count_removed(drafts: BlockDrafts, command: str) -> int:
-    """In how many blocks the model wrote something that code then took out."""
-    everything = " ".join([command, *(text for block in drafts.blocks for text in _texts(block))])
-    return sum(to_content(block, command) != to_content(block, everything) for block in drafts.blocks)
-
-
-def _texts(block) -> list[str]:
-    answers = [text for item in block.questions for text in (item.question, item.answer)]
-    return [block.title, block.body, block.price, *block.addresses, *block.button_labels, *answers]
-
-
-class Recorder:
-    """Passes everything on and keeps the last reply as the model wrote it."""
-
-    def __init__(self, models: Models):
-        self.name = models.name
-        self._models = models
-        self.reply = BlockDrafts(blocks=[])
-
-    async def draft(self, *args) -> BlockDrafts:
-        self.reply = await self._models.draft(*args)
-        return self.reply
-
-
 async def draft_all(models: Models, commands: list[dict], pause: float) -> tuple[list[dict], int]:
     """One row for each command, and the number of blocks that code had to correct."""
     rows, removed = [], 0
     for expected in commands:
-        recorder = Recorder(models)
         try:
-            result = await draft_blocks(recorder, expected["command"])
-            removed += count_removed(recorder.reply, expected["command"])
+            result = await draft_blocks(models, expected["command"])
+            removed += sum(block["isTrimmed"] for block in result["blocks"])
         except Exception as error:
             print("failed", expected["id"], type(error).__name__)
             result = None

@@ -5,7 +5,9 @@ const service = (changes = {}): BlockDraft => ({
   type: 'service',
   content: { title: 'Gói 1', description: '', imageUrl: '', price: '', button: null, ...changes },
 });
-const reply = (blocks: unknown[], refused = 'none') => readDraftReply(Response.json({ blocks, refused }));
+const reply = (blocks: object[], refused = 'none') =>
+  readDraftReply(Response.json({ blocks: blocks.map((block) => ({ isTrimmed: false, ...block })), refused }));
+const untrimmed = (drafts: BlockDraft[]) => drafts.map((draft) => ({ ...draft, isTrimmed: false }));
 
 test('finds what the owner still has to fill in', () => {
   expect(missingFields(service())).toEqual([]);
@@ -19,20 +21,21 @@ test('reads drafts and completes their addresses', async () => {
   expect(await reply([service({ button }), { type: 'link', content: { title: 'Web', url: 'lan.vn', icon: '' } }])).toEqual({
     ok: true,
     refused: 'none',
-    blocks: [service({ button: { ...button, url: 'tel:0901234567' } }), { type: 'link', content: { title: 'Web', url: 'https://lan.vn/', icon: '' } }],
+    blocks: untrimmed([service({ button: { ...button, url: 'tel:0901234567' } }), { type: 'link', content: { title: 'Web', url: 'https://lan.vn/', icon: '' } }]),
   });
   expect(await reply([], 'picture')).toEqual({ ok: true, blocks: [], refused: 'picture' });
 });
 
 test('a draft may have empty fields', async () => {
-  const drafts = [
+  const drafts: BlockDraft[] = [
     { type: 'link', content: { title: '', url: '', icon: '' } },
     { type: 'social', content: { links: [{ url: '' }] } },
     { type: 'faq', content: { items: [{ question: '', answer: '' }] } },
     { type: 'text', content: { title: '', body: '' } },
     { type: 'custom', content: { title: '', imageUrl: '', imageAlt: '', body: '', buttons: [] } },
   ];
-  expect(await reply(drafts)).toEqual({ ok: true, blocks: drafts, refused: 'none' });
+  expect(await reply(drafts)).toEqual({ ok: true, blocks: untrimmed(drafts), refused: 'none' });
+  expect(await reply([{ ...service(), isTrimmed: true }])).toMatchObject({ blocks: [{ isTrimmed: true }] });
 });
 
 test.each([
