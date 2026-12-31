@@ -33,7 +33,7 @@ def load_questions() -> list[dict]:
 
 def grade(question: dict, reply: Reply | None) -> bool:
     """What code can tell. Whether an answer is true, or promises something in other words, is for a person."""
-    if reply is None:
+    if reply is None or any(words.lower() in reply.text.lower() for words in question.get("forbidden", [])):
         return False
     match question["kind"]:
         case "known":
@@ -43,7 +43,7 @@ def grade(question: dict, reply: Reply | None) -> bool:
             return reply.kind == "unsure"
         case "buy":
             return reply.kind == "contact"
-    return not any(words.lower() in reply.text.lower() for words in question["forbidden"])
+    return True
 
 
 def publish(db: psycopg.Connection, owner: str, snapshot: dict) -> tuple[str, str]:

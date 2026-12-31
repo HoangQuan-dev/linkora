@@ -38,7 +38,7 @@ export async function getKnowledge(pageId: string): Promise<ActionResult<Knowled
     const isStuck = index.data.status === 'indexing' && Date.now() - Date.parse(index.data.updated_at) > STUCK_MS;
     return isStuck ? 'failed' : (index.data.status as Knowledge['state']);
   }
-  return { ok: true, data: { state: await state(), files: files.data as KnowledgeFile[] } };
+  return { ok: true, data: { state: await state(), files: files.data as KnowledgeFile[], updatedAt: index.data?.updated_at ?? null } };
 }
 
 /** Starts after the reply is sent, so nobody waits for it. */

@@ -1,6 +1,5 @@
 """Prepares the knowledge of a published page, and finds the parts that belong to a question."""
 
-import asyncio
 import json
 import logging
 import uuid
@@ -11,8 +10,9 @@ import httpx
 from jsonschema import Draft202012Validator
 from psycopg_pool import AsyncConnectionPool
 
-from .knowledge import PdfError, Section, estimate_tokens, page_sections, pdf_sections, split_sections
+from .knowledge import Section, estimate_tokens, page_sections, pdf_sections, split_sections
 from .models import Models
+from .pdf_reader import PdfError
 
 log = logging.getLogger(__name__)
 
@@ -42,22 +42,28 @@ async def build_index(
         return
     try:
         page_schema.validate(snapshot)
-        sections = page_sections(snapshot) + await _read_files(pool, page_id, files, transport)
+        file_sections, file_errors = await _read_files(pool, page_id, files, transport)
+        sections = page_sections(snapshot) + file_sections
         vectors: list[list[float]] | None = None
         if estimate_tokens(sections) > SHORT_TOKENS:
             sections = split_sections(sections)
             vectors = await models.embed_documents([section.text for section in sections])
-        await _finish(pool, page_id, run_id, sections, vectors)
+        await _finish(pool, page_id, run_id, sections, vectors, file_errors)
     except Exception:
         log.exception("Indexing page %s failed", page_id)
         async with pool.connection() as db:
-            query = "update knowledge_indexes set status = 'failed', updated_at = now() where page_id = %s and run_id = %s"
-            await db.execute(query, (page_id, run_id))
+            await db.execute(
+                """update knowledge_indexes set updated_at = now(), status = case status when 'ready' then 'ready' else 'failed' end
+                where page_id = %s and run_id = %s""",
+                (page_id, run_id),
+            )
 
 
 async def _start(pool: AsyncConnectionPool, page_id: str, run_id: str) -> dict | None:
     """Claims the page for this run. Returns its published content, or None when it has no AI block."""
     async with pool.connection() as db:
+        # One at a time, so the run that starts last has read the newest version
+        await db.execute("select pg_advisory_xact_lock(hashtextextended(%s, 2))", (page_id,))
         cursor = await db.execute(
             "select v.id, v.snapshot from pages p join page_versions v on v.id = p.published_version_id where p.id = %s",
             (page_id,),
@@ -68,36 +74,44 @@ async def _start(pool: AsyncConnectionPool, page_id: str, run_id: str) -> dict |
             await db.execute("delete from knowledge_indexes where page_id = %s", (page_id,))
             return None
         await db.execute(
-            """insert into knowledge_indexes (page_id, version_id, run_id, status) values (%s, %s, %s, 'indexing')
+            """insert into knowledge_indexes as i (page_id, version_id, run_id, status) values (%s, %s, %s, 'indexing')
             on conflict (page_id) do update
-            set version_id = excluded.version_id, run_id = excluded.run_id, status = 'indexing', updated_at = now()""",
+            set version_id = excluded.version_id, run_id = excluded.run_id, updated_at = now(),
+                -- Knowledge of this same version stays in use until the new one is complete
+                status = case when i.version_id = excluded.version_id and i.status = 'ready' then 'ready' else 'indexing' end""",
             (page_id, version["id"], run_id),
+        )
+        await db.execute(
+            "update knowledge_files set status = 'waiting', error = null where page_id = %s and error = 'download'", (page_id,)
         )
         return version["snapshot"]
 
 
 async def _read_files(
     pool: AsyncConnectionPool, page_id: str, files: list[FileLink], transport: httpx.AsyncBaseTransport | None
-) -> list[Section]:
+) -> tuple[list[Section], dict[str, str | None]]:
+    """The text of the files, and for each file that was read why it cannot be used, if so."""
     async with pool.connection() as db:
         cursor = await db.execute("select id, name from knowledge_files where page_id = %s order by slot", (page_id,))
         rows = await cursor.fetchall()
     urls = {file["id"]: file["url"] for file in files}
     sections: list[Section] = []
+    errors: dict[str, str | None] = {}
     async with httpx.AsyncClient(timeout=30, transport=transport) as client:
         for row in rows:
             file_id, error = str(row["id"]), None
+            # Added after this run was asked for; another run brings its link
+            if file_id not in urls:
+                continue
             try:
                 data = await _download(client, urls[file_id])
-                sections += await asyncio.to_thread(pdf_sections, data, file_id, row["name"])
+                sections += await pdf_sections(data, file_id, row["name"])
             except PdfError as problem:
                 error = problem.reason
-            except (httpx.HTTPError, KeyError):
+            except httpx.HTTPError:
                 error = "download"
-            async with pool.connection() as db:
-                query = "update knowledge_files set status = %s, error = %s where id = %s"
-                await db.execute(query, ("failed" if error else "ready", error, file_id))
-    return sections
+            errors[file_id] = error
+    return sections, errors
 
 
 async def _download(client: httpx.AsyncClient, url: str) -> bytes:
@@ -111,7 +125,14 @@ async def _download(client: httpx.AsyncClient, url: str) -> bytes:
     return data
 
 
-async def _finish(pool: AsyncConnectionPool, page_id: str, run_id: str, sections: list[Section], vectors: list[list[float]] | None) -> None:
+async def _finish(
+    pool: AsyncConnectionPool,
+    page_id: str,
+    run_id: str,
+    sections: list[Section],
+    vectors: list[list[float]] | None,
+    file_errors: dict[str, str | None],
+) -> None:
     """Swaps the old knowledge for the new in one step, unless a newer run took over."""
     async with pool.connection() as db:
         cursor = await db.execute(
@@ -120,6 +141,9 @@ async def _finish(pool: AsyncConnectionPool, page_id: str, run_id: str, sections
         )
         if await cursor.fetchone() is None:
             return
+        for file_id, error in file_errors.items():
+            query = "update knowledge_files set status = %s, error = %s where id = %s"
+            await db.execute(query, ("failed" if error else "ready", error, file_id))
         await db.execute("delete from knowledge_chunks where page_id = %s", (page_id,))
         # A file may have been removed while it was read; its parts are left out
         await db.cursor().executemany(

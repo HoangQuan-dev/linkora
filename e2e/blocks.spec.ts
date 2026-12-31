@@ -113,3 +113,41 @@ test('blocks are sorted by mouse, keyboard and buttons', async ({ page }) => {
   await page.getByRole('button', { name: 'Content', exact: true }).click();
   await expect.poll(order).toEqual(['Two', 'Three', 'One']);
 });
+
+test('a form with changes is not passed over when publishing', async ({ page }) => {
+  await signUp(page);
+  await addLink(page, 'Shop', 'example.com/shop');
+  await publishAs(page, newUsername());
+  await page.getByRole('button', { name: /^Edit Shop/ }).first().click();
+  const form = page.getByRole('form', { name: 'Link' });
+  await form.getByLabel('Link name').fill('New shop');
+  await expect(page.getByRole('status').filter({ hasText: /^Not saved yet$/ })).toBeVisible();
+  await page.getByRole('button', { name: 'Publish' }).click();
+  await expect(page.getByText('You are still editing something')).toBeVisible();
+  await form.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText('You are still editing something')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Publish' }).click();
+  await expect(page.getByText('Anyone can open your page')).toBeVisible();
+});
+
+test('a big photo is made smaller and loses its position', async ({ page }) => {
+  await signUp(page);
+  const jpeg = await page.evaluate(() => {
+    const canvas = document.createElement('canvas');
+    [canvas.width, canvas.height] = [4000, 3000];
+    canvas.getContext('2d')!.fillRect(0, 0, 4000, 3000);
+    return canvas.toDataURL('image/jpeg').split(',')[1];
+  });
+  const plain = Buffer.from(jpeg, 'base64');
+  // Phones store the position in a segment like this, right after the first two bytes
+  const details = Buffer.concat([Buffer.from([0xff, 0xe1, 0, 26]), Buffer.from('Exif\0\0GPS-16.0544,108.2022'.slice(0, 24).padEnd(24))]);
+  const buffer = Buffer.concat([plain.subarray(0, 2), details, plain.subarray(2)]);
+  const upload = page.waitForRequest((request) => request.method() === 'POST' && request.url().includes('/storage/v1/object/page-images'));
+  const form = await openNewBlock(page, 'Pictures');
+  await form.locator('input[type=file]').setInputFiles({ name: 'phone.jpg', mimeType: 'image/jpeg', buffer });
+  await upload;
+  const shown = form.locator('img').first();
+  await expect.poll(() => shown.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBe(1600);
+  const stored = await (await page.request.get((await shown.getAttribute('src'))!)).body();
+  expect(stored.includes('GPS-16')).toBe(false);
+});

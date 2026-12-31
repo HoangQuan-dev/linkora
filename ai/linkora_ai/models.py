@@ -1,6 +1,7 @@
 """The calls to Gemini. Everything here receives page content and messages as data, never as instructions."""
 
 import json
+import re
 from dataclasses import dataclass, field
 from typing import Literal, Protocol
 
@@ -8,7 +9,7 @@ from google import genai
 from google.genai import types
 from langchain_core.messages import HumanMessage, SystemMessage
 from langchain_google_genai import ChatGoogleGenerativeAI
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 from .config import Settings
 from .knowledge import Section
@@ -25,6 +26,13 @@ class Route(BaseModel):
     )
     language: str = Field(description="Two-letter code of the language the visitor's last message is written in, such as vi")
     question: str = Field(description="The last message as a question that makes sense without the conversation, same language")
+
+    @field_validator("language")
+    @classmethod
+    def keep_only_a_code(cls, value: str) -> str:
+        # The model takes this from the visitor's message, and it goes into the rules of the next step
+        code = re.fullmatch(r"([a-z]{2})(?:[-_][a-z]+)?", value.strip().lower())
+        return code[1] if code else "en"
 
 
 class Draft(BaseModel):

@@ -33,4 +33,6 @@ export type Knowledge = {
   /** outdated: a newer version is published than the one the AI has read. */
   state: 'off' | 'unpublished' | 'outdated' | 'indexing' | 'ready' | 'failed';
   files: KnowledgeFile[];
+  /** Changes when a run starts and when it ends. */
+  updatedAt: string | null;
 };

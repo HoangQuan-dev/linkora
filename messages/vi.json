@@ -83,7 +83,8 @@
     "cardColor": "Màu thẻ",
     "blocks": "Nội dung",
     "avatar": "Ảnh đại diện",
-    "emptyPreview": "Nội dung bạn thêm sẽ hiện ở đây."
+    "emptyPreview": "Nội dung bạn thêm sẽ hiện ở đây.",
+    "openForm": "Bạn đang sửa dở một mục. Bấm Lưu hoặc Hủy ở mục đó, rồi xuất bản."
   },
   "address": {
     "title": "Địa chỉ trang của bạn",

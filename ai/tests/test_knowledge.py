@@ -2,10 +2,12 @@ import io
 
 import pytest
 from conftest import FAQ, SERVICE, block, service, snapshot
-from pypdf import PdfReader, PdfWriter
+from pypdf import PageObject, PdfReader, PdfWriter
 from reportlab.pdfgen.canvas import Canvas
 
-from linkora_ai.knowledge import PdfError, page_sections, pdf_sections, split_sections
+from linkora_ai import knowledge, pdf_reader
+from linkora_ai.knowledge import page_sections, pdf_sections, split_sections
+from linkora_ai.pdf_reader import PdfError, read_pages
 
 
 def pdf(*pages, password=None):
@@ -54,8 +56,8 @@ def test_a_missing_price_is_said_to_be_missing():
     assert "not published" in section.text
 
 
-def test_pdf_pages_keep_their_number():
-    sections = pdf_sections(pdf("Deposit 30%", "Travel is extra"), "file", "Prices.pdf")
+async def test_pdf_pages_keep_their_number():
+    sections = await pdf_sections(pdf("Deposit 30%", "Travel is extra"), "file", "Prices.pdf")
     assert [(section.page_number, section.text.strip()) for section in sections] == [(1, "Deposit 30%"), (2, "Travel is extra")]
     assert sections[0].file_id == "file" and sections[0].title == "Prices.pdf"
 
@@ -64,10 +66,54 @@ def test_pdf_pages_keep_their_number():
     ("data", "reason"),
     [(b"not a pdf", "unreadable"), (pdf(""), "no_text"), (pdf("secret", password="x"), "encrypted"), (pdf(*["x"] * 201), "too_long")],
 )
-def test_reports_why_a_pdf_cannot_be_used(data, reason):
+async def test_reports_why_a_pdf_cannot_be_used(data, reason):
     with pytest.raises(PdfError) as error:
-        pdf_sections(data, "file", "a.pdf")
+        await pdf_sections(data, "file", "a.pdf")
     assert error.value.reason == reason
+
+
+def odd_letters_pdf():
+    """A PDF whose letter table is broken: its text cannot be stored as it is."""
+    table = b"/CIDInit /ProcSet findresource begin begincmap 1 begincodespacerange <00> <FF> endcodespacerange "
+    table += b"1 beginbfchar <41> <D835> endbfchar endcmap end"
+    text = b"BT /F1 12 Tf 50 700 Td (AB price) Tj ET"
+    objects = [
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>",
+        b"<< /Length %d >>\nstream\n%s\nendstream" % (len(text), text),
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /ToUnicode 6 0 R >>",
+        b"<< /Length %d >>\nstream\n%s\nendstream" % (len(table), table),
+    ]
+    data, offsets = b"%PDF-1.4\n", []
+    for number, body in enumerate(objects, 1):
+        offsets.append(len(data))
+        data += b"%d 0 obj\n%s\nendobj\n" % (number, body)
+    start = len(data)
+    data += b"xref\n0 7\n0000000000 65535 f \n" + b"".join(b"%010d 00000 n \n" % offset for offset in offsets)
+    return data + b"trailer\n<< /Root 1 0 R /Size 7 >>\nstartxref\n%d\n%%%%EOF" % start
+
+
+async def test_letters_that_cannot_be_stored_are_left_out():
+    (section,) = await pdf_sections(odd_letters_pdf(), "file", "a.pdf")
+    assert "price" in section.text and section.text.encode()
+
+
+async def test_a_file_that_takes_too_long_is_given_up(monkeypatch):
+    monkeypatch.setattr(knowledge, "PDF_SECONDS", 0.01)
+    with pytest.raises(PdfError) as error:
+        await pdf_sections(pdf("x"), "file", "a.pdf")
+    assert error.value.reason == "unreadable"
+
+
+def test_reading_stops_at_the_character_limit(monkeypatch):
+    monkeypatch.setattr(pdf_reader, "MAX_CHARACTERS", 10)
+    read = []
+    extract = PageObject.extract_text
+    monkeypatch.setattr(PageObject, "extract_text", lambda page: read.append(page) or extract(page))
+    with pytest.raises(PdfError):
+        read_pages(pdf(*["a long line of text"] * 5))
+    assert len(read) == 1
 
 
 def test_long_sections_are_split_and_keep_their_source():

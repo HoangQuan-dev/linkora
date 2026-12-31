@@ -83,7 +83,8 @@
     "cardColor": "Cards",
     "blocks": "Content",
     "avatar": "Profile picture",
-    "emptyPreview": "What you add shows up here."
+    "emptyPreview": "What you add shows up here.",
+    "openForm": "You are still editing something. Choose Save or Cancel there, then publish."
   },
   "address": {
     "title": "Your page address",

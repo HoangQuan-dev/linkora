@@ -68,14 +68,16 @@ async def _count_message(pool: AsyncConnectionPool, page_id: str, visitor_id: st
 
 
 async def read_messages(pool: AsyncConnectionPool, page_id: str, visitor_id: str) -> list[dict]:
+    """The conversation since the page was last published; older answers may name old prices."""
     async with pool.connection() as db:
         cursor = await db.execute(
             f"""select role, content as text, kind, sources from messages where conversation_id = (
                 select id from conversations where page_id = %s and visitor_id = %s
                     and updated_at > now() - interval '{CONVERSATION_HOURS} hours'
                 order by updated_at desc limit 1
-            ) order by id""",
-            (page_id, visitor_id),
+            ) and created_at > (select v.published_at from pages p join page_versions v on v.id = p.published_version_id where p.id = %s)
+            order by id""",
+            (page_id, visitor_id, page_id),
         )
         return await cursor.fetchall()
 

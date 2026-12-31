@@ -1,15 +1,16 @@
 """Turns a published page and its PDF files into text that keeps its source."""
 
-import io
+import asyncio
+import json
+import sys
 import unicodedata
 from dataclasses import dataclass, replace
 
 from langchain_text_splitters import RecursiveCharacterTextSplitter
-from pypdf import PdfReader
-from pypdf.errors import PyPdfError
 
-MAX_PDF_PAGES = 200
-MAX_PDF_CHARACTERS = 300_000
+from .pdf_reader import PdfError
+
+PDF_SECONDS = 60
 CHUNK_CHARACTERS = 1200
 
 splitter = RecursiveCharacterTextSplitter(chunk_size=CHUNK_CHARACTERS, chunk_overlap=150)
@@ -23,12 +24,6 @@ class Section:
     block_id: str | None = None
     file_id: str | None = None
     page_number: int | None = None
-
-
-class PdfError(Exception):
-    def __init__(self, reason: str):
-        super().__init__(reason)
-        self.reason = reason
 
 
 def _lines(*parts: str) -> str:
@@ -72,23 +67,32 @@ def page_sections(snapshot: dict) -> list[Section]:
     return [replace(section, text=unicodedata.normalize("NFC", section.text)) for section in sections if section.text]
 
 
-def pdf_sections(data: bytes, file_id: str, name: str) -> list[Section]:
-    try:
-        reader = PdfReader(io.BytesIO(data))
-        if reader.is_encrypted and not reader.decrypt(""):
-            raise PdfError("encrypted")
-        if len(reader.pages) > MAX_PDF_PAGES:
-            raise PdfError("too_long")
-        pages = [unicodedata.normalize("NFC", page.extract_text().replace("\0", "")).strip() for page in reader.pages]
-    except PdfError:
-        raise
-    except (PyPdfError, ValueError, KeyError, TypeError, AttributeError, IndexError, RecursionError) as error:
-        raise PdfError("unreadable") from error
-    if not any(pages):
-        raise PdfError("no_text")
-    if sum(map(len, pages)) > MAX_PDF_CHARACTERS:
-        raise PdfError("too_long")
-    return [Section(text, name, file_id=file_id, page_number=number) for number, text in enumerate(pages, 1) if text]
+# Slow files wait for each other instead of taking the whole service
+pdf_slots = asyncio.Semaphore(2)
+
+
+async def pdf_sections(data: bytes, file_id: str, name: str) -> list[Section]:
+    async with pdf_slots:
+        process = await asyncio.create_subprocess_exec(
+            *(sys.executable, "-m", "linkora_ai.pdf_reader"),
+            stdin=asyncio.subprocess.PIPE,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.DEVNULL,
+        )
+        try:
+            output, _ = await asyncio.wait_for(process.communicate(data), PDF_SECONDS)
+        except TimeoutError as error:
+            raise PdfError("unreadable") from error
+        finally:
+            if process.returncode is None:
+                process.kill()
+                await process.wait()
+    if process.returncode:
+        raise PdfError("unreadable")
+    result = json.loads(output)
+    if "error" in result:
+        raise PdfError(result["error"])
+    return [Section(text, name, file_id=file_id, page_number=number) for number, text in enumerate(result["pages"], 1) if text]
 
 
 def split_sections(sections: list[Section]) -> list[Section]:

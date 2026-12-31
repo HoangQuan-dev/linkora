@@ -15,6 +15,8 @@ import { useEditor } from '../EditorContext';
 const MAX_FILES = 3;
 const MAX_BYTES = 10 * 1024 * 1024;
 const POLL_MS = 2500;
+// About a minute for the service to start
+const MAX_POLLS = 24;
 
 /** Uploads the file, then lets the AI read it. */
 async function addFile(pageId: string, file: File): Promise<'type' | 'size' | 'upload' | null> {
@@ -38,6 +40,9 @@ export function AiKnowledge() {
   const [loadFailed, setLoadFailed] = useState(false);
   const [busy, setBusy] = useState<'uploading' | 'other' | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
+  const [pollsLeft, setPollsLeft] = useState(MAX_POLLS);
+  // The run that was the last one when the owner changed something; the next one has yet to start
+  const [askedAfter, setAskedAfter] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const result = await callAction(getKnowledge(pageId));
@@ -46,28 +51,38 @@ export function AiKnowledge() {
   }, [pageId]);
 
   useEffect(() => {
+    setPollsLeft(MAX_POLLS);
     void load();
   }, [load, publishedVersion]);
 
-  // Reading starts a moment after publishing, so an outdated state is looked at again too
-  const isChanging = knowledge?.state === 'indexing' || knowledge?.state === 'outdated';
+  const files = knowledge?.files ?? [];
+  const isReading = knowledge?.state === 'indexing';
+  const isWaiting =
+    knowledge?.state === 'outdated' || files.some((file) => file.status === 'waiting') || (askedAfter !== null && askedAfter === knowledge?.updatedAt);
+  const isPolling = isReading || (isWaiting && pollsLeft > 0);
   useEffect(() => {
-    if (!isChanging) return;
-    const timer = setInterval(load, POLL_MS);
+    if (!isPolling) return;
+    const timer = setInterval(() => {
+      if (document.hidden) return;
+      setPollsLeft((left) => left - 1);
+      void load();
+    }, POLL_MS);
     return () => clearInterval(timer);
-  }, [isChanging, load]);
+  }, [isPolling, load]);
 
   /** Runs one change at a time and shows its result. */
   async function run(change: () => Promise<string | null>, kind: 'uploading' | 'other' = 'other') {
     setBusy(kind);
     setProblem(null);
+    setAskedAfter(knowledge?.updatedAt ?? null);
+    setPollsLeft(MAX_POLLS);
     setProblem(await change().catch(() => t('loadFailed')));
     await load();
     setBusy(null);
   }
 
-  const files = knowledge?.files ?? [];
-  const canRetry = knowledge?.state === 'failed' || knowledge?.state === 'outdated' || files.some((file) => file.error === 'download');
+  const canRetry = !isPolling && (isWaiting || knowledge?.state === 'failed' || files.some((file) => file.error === 'download'));
+  const shownState = knowledge?.state === 'failed' && isPolling ? 'indexing' : knowledge?.state;
 
   return (
     <section aria-labelledby="knowledge-title" className="space-y-4 rounded-xl border border-line bg-surface p-4 sm:p-5">
@@ -78,10 +93,10 @@ export function AiKnowledge() {
         <p className="mt-1 text-sm text-muted">{t('body')}</p>
       </div>
 
-      {knowledge && (
-        <div role="status" className={cn('flex flex-wrap items-center gap-2 font-semibold', knowledge.state === 'ready' && 'text-good', knowledge.state === 'failed' && 'text-bad')}>
-          {knowledge.state === 'indexing' && <LoaderCircle className="size-5 animate-spin motion-reduce:animate-none" aria-hidden />}
-          {t(`states.${knowledge.state}`)}
+      {shownState && (
+        <div role="status" className={cn('flex flex-wrap items-center gap-2 font-semibold', shownState === 'ready' && 'text-good', shownState === 'failed' && 'text-bad')}>
+          {shownState === 'indexing' && <LoaderCircle className="size-5 animate-spin motion-reduce:animate-none" aria-hidden />}
+          {t(`states.${shownState}`)}
         </div>
       )}
       {loadFailed && <Notice tone="bad">{t('loadFailed')}</Notice>}

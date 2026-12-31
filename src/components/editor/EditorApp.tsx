@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
+import { useStore } from 'zustand';
 import { AuthDialog } from '@/components/auth/AuthDialog';
 import { PageView } from '@/components/page/PageView';
 import { StatsPanel } from '@/components/stats/StatsPanel';
@@ -44,10 +45,12 @@ export function EditorApp({ initialPage, user }: EditorAppProps) {
   const [legacyPage, setLegacyPage] = useState<LegacyPage | null>(null);
   const [choosingTemplate, setChoosingTemplate] = useState(false);
   const [publishing, setPublishing] = useState(false);
-  const [notice, setNotice] = useState<'published' | ActionError | null>(null);
+  const [notice, setNotice] = useState<'published' | 'openForm' | ActionError | null>(null);
+  const noticeRef = useRef<HTMLDivElement>(null);
+  const hasOpenChanges = useStore(store, (state) => state.openChanges > 0);
 
   // An invalid field is never sent, so the page is not saved whatever the queue says
-  const status: SaveStatus = isValid ? saveStatus : 'unsaved';
+  const status: SaveStatus = !isValid || (hasOpenChanges && saveStatus === 'saved') ? 'unsaved' : saveStatus;
 
   useEffect(() => {
     const { pageId, revision } = initialPage;
@@ -88,7 +91,15 @@ export function EditorApp({ initialPage, user }: EditorAppProps) {
     return () => window.removeEventListener('beforeunload', warn);
   }, [status]);
 
+  useEffect(() => {
+    if (notice) noticeRef.current?.scrollIntoView({ block: 'nearest' });
+  }, [notice]);
+
   async function publish() {
+    if (hasOpenChanges) {
+      setSection('blocks');
+      return setNotice('openForm');
+    }
     if (!store.getState().username) return setDialog('addressThenPublish');
     setPublishing(true);
     setNotice(null);
@@ -139,7 +150,11 @@ export function EditorApp({ initialPage, user }: EditorAppProps) {
             <div className="min-h-0 grow overflow-y-auto">
               <div className={cn('mx-auto max-w-2xl space-y-6 px-5 py-6 sm:px-8', section === 'preview' && 'max-lg:hidden')}>
                 {!isValid && <Notice tone="bad">{t('errors.action.invalid')}</Notice>}
-                {notice && <Notice tone={notice === 'published' ? 'good' : 'bad'}>{notice === 'published' ? t('editor.published') : t(`errors.action.${notice}`)}</Notice>}
+                <div ref={noticeRef} className="scroll-my-32 empty:hidden">
+                  {notice === 'published' && <Notice tone="good">{t('editor.published')}</Notice>}
+                  {notice === 'openForm' && hasOpenChanges && <Notice tone="bad">{t('editor.openForm')}</Notice>}
+                  {notice && notice !== 'published' && notice !== 'openForm' && <Notice tone="bad">{t(`errors.action.${notice}`)}</Notice>}
+                </div>
                 {(section === 'profile' || section === 'preview') && <ProfilePanel />}
                 {/* Stays mounted, so an open form keeps its text while another section is shown */}
                 <div hidden={section !== 'blocks'} className="space-y-6">

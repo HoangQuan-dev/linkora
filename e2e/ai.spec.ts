@@ -115,3 +115,23 @@ test('a page has one AI block', async ({ page }) => {
   await page.getByRole('button', { name: 'Add content' }).click();
   await expect(page.getByRole('dialog').getByRole('button', { name: /^Ask AI/ })).toBeDisabled();
 });
+
+test('the owner sees a file become ready when the AI service starts late', async ({ page }) => {
+  await publishWithAi(page, newUsername());
+  // The first looks still find the state from before
+  let looks = 0;
+  await page.route('/', async (route) => {
+    const request = route.request();
+    if (request.method() !== 'POST' || looks > 2) return route.fallback();
+    const response = await route.fetch();
+    const body = await response.text();
+    if (!body.includes('"files":[{')) return route.fulfill({ response });
+    looks++;
+    return route.fulfill({ response, body: body.replace('"status":"ready"', '"status":"waiting"') });
+  });
+  await page
+    .locator('input[type=file][accept="application/pdf"]')
+    .setInputFiles({ name: 'terms.pdf', mimeType: 'application/pdf', buffer: pdf('Album printing takes 14 days') });
+  await expect(page.getByText('Waiting to be read')).toBeVisible();
+  await expect(page.getByText('Read by the AI')).toBeVisible({ timeout: 20_000 });
+});

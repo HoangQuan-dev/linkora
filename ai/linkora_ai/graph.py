@@ -52,7 +52,7 @@ class State(TypedDict):
 
 
 def _fixed_reply(state: State, kind: Literal["unsure", "contact"], text: str) -> dict:
-    texts = TEXTS.get(state["route"].language[:2].lower(), TEXTS["en"])
+    texts = TEXTS.get(state["route"].language, TEXTS["en"])
     return {"reply": Reply(kind, texts[text].format(owner=state["question"].owner), [])}
 
 

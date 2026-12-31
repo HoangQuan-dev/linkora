@@ -107,3 +107,43 @@ async def test_files_of_another_page_are_ignored(pool, models, make_page):
     transport = httpx.MockTransport(lambda request: httpx.Response(200, content=pdf("secret")))
     await build_index(pool, models, page.id, [{"id": foreign, "url": "http://files/x"}], transport=transport)
     assert other.value("select status from knowledge_files where page_id = %(page)s") == "waiting"
+
+
+async def test_a_file_without_a_link_waits_for_the_next_run(pool, models, page):
+    page.publish()
+    page.add_file("new.pdf")
+    await build_index(pool, models, page.id, [])
+    assert page.value("select status from knowledge_files where page_id = %(page)s") == "waiting"
+
+
+async def test_answers_go_on_while_the_same_version_is_read_again(pool, models, page):
+    version = page.publish()
+    await build_index(pool, models, page.id, [])
+    file = page.add_file("terms.pdf")
+    during = []
+
+    async def serve(request):
+        during.append(await find_knowledge(pool, models, page.id, version, "giá"))
+        return httpx.Response(200, content=pdf("Album printing takes 14 days"))
+
+    urls = [{"id": file, "url": "http://files/a"}]
+    await build_index(pool, models, page.id, urls, transport=httpx.MockTransport(serve))
+    assert during[0] and page.value(STATUS) == "ready"
+    assert file in [chunk.file_id for chunk in await find_knowledge(pool, models, page.id, version, "album")]
+
+
+async def test_a_failed_repeat_keeps_the_old_knowledge(pool, models, page, monkeypatch):
+    version = page.publish()
+    await build_index(pool, models, page.id, [])
+    file = page.add_file("long.pdf")
+
+    class BrokenModels(type(models)):
+        async def embed_documents(self, texts):
+            raise RuntimeError("no connection")
+
+    monkeypatch.setattr("linkora_ai.indexing.SHORT_TOKENS", 0)
+    transport = httpx.MockTransport(lambda request: httpx.Response(200, content=pdf("text")))
+    await build_index(pool, BrokenModels(), page.id, [{"id": file, "url": "http://files/a"}], transport=transport)
+    assert page.value(STATUS) == "ready" and await find_knowledge(pool, models, page.id, version, "giá")
+    # The file is not part of the knowledge, so it is not shown as read
+    assert page.value("select status from knowledge_files where page_id = %(page)s") == "waiting"

@@ -53,7 +53,7 @@ export function BlocksPanel({ openBlocks, onOpen, onClose }: BlocksPanelProps) {
           <span className="min-w-0 truncate">{t('deleted', { name: nameOf(deleted.block) })}</span>
           <Button
             variant="quiet"
-            disabled={!canAddBlock(blocks, deleted.block.type)}
+            disabled={newType !== null || !canAddBlock(blocks, deleted.block.type)}
             onClick={() => {
               restoreBlock(deleted.block, deleted.index);
               setDeleted(null);

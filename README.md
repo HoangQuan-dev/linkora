@@ -73,9 +73,9 @@ Open http://localhost:3000. `make seed` prints the demo account. Emails sent by 
 
 ## How Ask AI answers
 
-1. Publishing makes the AI service read the page and its PDF files, split them into passages and store them.
-2. For each question it finds the closest passages and asks the model to answer from those only.
-3. Code then checks the answer: the sources must be real passages, and every price must appear in them. An answer that fails is replaced by "I'm not sure" and the contact buttons.
+1. Publishing makes the AI service read the page and its PDF files. Long ones are split into passages.
+2. For each question the model gets the whole page when it is short, or else the closest passages, and may answer from those only.
+3. Code then checks the answer: the sources must be real passages, and every price must appear in them. Code does not check that a price belongs to the right service; the evaluation has to show that. An answer that fails is replaced by "I'm not sure" and the contact buttons.
 
 A visitor can ask 20 questions a day and a page can receive 200. Conversations are deleted after 90 days.
 

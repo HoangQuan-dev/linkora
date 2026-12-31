@@ -4,6 +4,9 @@ import { MAX_BLOCKS, type PageDraft, type Theme } from './schema';
 import type { OwnerPage } from './types';
 
 type EditorState = Omit<OwnerPage, 'revision'> & {
+  /** Block forms with changes that are not in the draft yet. */
+  openChanges: number;
+  countOpenChanges: (difference: 1 | -1) => void;
   updateProfile: (updates: Partial<Pick<PageDraft, 'title' | 'bio' | 'avatarUrl'>>) => void;
   setTheme: (theme: Theme) => void;
   replaceDraft: (draft: PageDraft) => void;
@@ -35,7 +38,9 @@ export function createEditorStore(page: OwnerPage) {
       publishedVersion: page.publishedVersion,
       hasUnpublishedChanges: page.hasUnpublishedChanges,
       draft: page.draft,
+      openChanges: 0,
 
+      countOpenChanges: (difference) => set(({ openChanges }) => ({ openChanges: openChanges + difference })),
       updateProfile: (updates) => edit(() => updates),
       setTheme: (theme) => edit(() => ({ theme })),
       replaceDraft: (draft) => edit(() => draft),

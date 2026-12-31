@@ -85,6 +85,15 @@ async def test_the_new_price_is_used_as_soon_as_the_page_is_published(client, re
     assert "6.000.000đ" in text and "5.000.000đ" not in text
 
 
+async def test_earlier_answers_are_not_shown_again_after_publishing(client, ready):
+    visitor = str(uuid.uuid4())
+    await say(client, ready, visitor=visitor)
+    ready.publish(snapshot(service("6.000.000đ")))
+    await client.post("/v1/index", json={"pageId": ready.id, "files": []})
+    history = (await client.get("/v1/chat", params={"username": ready.username, "visitorId": visitor})).json()
+    assert history == {"available": True, "messages": []}
+
+
 async def test_a_page_that_changes_during_an_answer_does_not_show_the_old_one(app, client, ready, models):
     class SlowModels(type(models)):
         async def answer(self, *args):

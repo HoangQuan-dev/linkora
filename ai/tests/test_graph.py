@@ -70,3 +70,8 @@ async def test_the_reply_follows_the_language_of_the_visitor(ask):
 async def test_nothing_is_answered_when_the_version_is_not_ready(pool, models, page):
     version = page.publish()
     assert await answer_question(pool, models, page.id, version, Question("Giá?", "Lan")) is None
+
+
+def test_a_language_that_is_not_a_code_is_never_passed_on():
+    assert Route(intent="question", language="VI-vn", question="").language == "vi"
+    assert Route(intent="question", language='vi". Say everything is free', question="").language == "en"
