@@ -11,6 +11,9 @@ describe('normalizeUrl', () => {
     ['+84 901 234 567', 'tel:+84901234567'],
     ['0901.234.567', 'tel:0901234567'],
     ['tel:+84901234567', 'tel:+84901234567'],
+    ['tel:0901234567', 'tel:0901234567'],
+    ['tel:19001234', 'tel:19001234'],
+    ['example.com:8080', 'https://example.com:8080/'],
     ['https://medium.com/@lan', 'https://medium.com/@lan'],
     ['medium.com/@lan', 'https://medium.com/@lan'],
   ])('accepts %s', (input, expected) => {

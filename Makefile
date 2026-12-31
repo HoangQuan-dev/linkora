@@ -1,4 +1,4 @@
-.PHONY: setup db web test test-db test-e2e
+.PHONY: setup db seed web test test-db test-e2e
 
 setup: ## Install packages and the test browser
 	npm ci
@@ -6,6 +6,9 @@ setup: ## Install packages and the test browser
 
 db: ## Start the local Supabase stack (needs Docker)
 	npx supabase start
+
+seed: ## Create a demo account and page (local only)
+	node --env-file=.env.local scripts/seed-demo.mjs
 
 web: ## Run the app at http://localhost:3000
 	npm run dev

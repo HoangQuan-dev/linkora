@@ -48,7 +48,7 @@ export function normalizeUrl(input: string): string | null {
 
   if (!text || /\s/.test(text)) return null;
   // "example.com:8080" has a port, not a protocol
-  const hasProtocol = /^[a-z][a-z\d+.-]*:(?!\d+(?:\/|$))/i.test(text);
+  const hasProtocol = /^(tel:|[a-z][a-z\d+.-]*:(?!\d+(?:\/|$)))/i.test(text);
   try {
     const url = new URL(hasProtocol ? text : `https://${text}`);
     if (!SAFE_PROTOCOLS.includes(url.protocol)) return null;
