@@ -3,10 +3,11 @@
 import { LoaderCircle, SendHorizontal } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { chatHistorySchema, MESSAGE_LIMIT, readChatReply, type ChatError, type ChatMessage, type ChatSource } from '@/lib/ai/chat-reply';
+import { chatHistorySchema, MESSAGE_LIMIT, readChatReply, type ChatConfirmation, type ChatDecision, type ChatError, type ChatMessage, type ChatSource } from '@/lib/ai/chat-reply';
 import type { BlockContent } from '@/lib/page/blocks';
 import type { Theme } from '@/lib/page/schema';
 import { accentStyle, ActionButton, Card } from './block-parts';
+import { LeadSummary } from './LeadSummary';
 
 type AiChatProps = { content: BlockContent['ai']; theme: Theme; username?: string };
 
@@ -16,7 +17,9 @@ export function AiChat({ content, theme, username }: AiChatProps) {
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [text, setText] = useState('');
   const [asked, setAsked] = useState<string | null>(null);
-  const [error, setError] = useState<ChatError | null>(null);
+  const [error, setError] = useState<ChatError | 'expired' | null>(null);
+  const [confirmation, setConfirmation] = useState<ChatConfirmation | null>(null);
+  const [hasWritten, setHasWritten] = useState(false);
   const log = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -24,12 +27,13 @@ export function AiChat({ content, theme, username }: AiChatProps) {
     let isCurrent = true;
     fetch(`/api/chat?username=${encodeURIComponent(username)}`)
       .then(async (response) => chatHistorySchema.parse(await response.json()))
-      .catch(() => ({ available: false, messages: [] }))
+      .catch(() => ({ available: false, messages: [], confirmation: null }))
       .then((history) => {
         if (!isCurrent) return;
         setIsAvailable(history.available);
         // A question asked before this arrived is newer
         setMessages((current) => (current.length ? current : history.messages));
+        setConfirmation((current) => current ?? history.confirmation);
       });
     return () => {
       isCurrent = false;
@@ -40,27 +44,42 @@ export function AiChat({ content, theme, username }: AiChatProps) {
     if (messages.length || asked) log.current?.scrollTo({ top: log.current.scrollHeight });
   }, [messages, asked]);
 
-  async function send(question: string) {
+  async function send(question: string, startLead = false) {
     if (!question || asked || !username) return;
+    setHasWritten(true);
     setAsked(question);
-    setText('');
+    if (!startLead) setText('');
     setError(null);
     const reply = await fetch('/api/chat', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username, message: question }),
+      body: JSON.stringify({ username, message: question, startLead }),
     })
       .then(readChatReply)
       .catch(() => ({ ok: false, reason: 'failed' }) as const);
     setAsked(null);
     if (reply.ok) {
+      setConfirmation(reply.answer.confirmation);
       setMessages((current) => [...current, { role: 'visitor', text: question, sources: [] }, { role: 'ai', ...reply.answer }]);
     } else {
-      setError(reply.reason);
+      // The button leaves nothing in the box to send again
+      setError(startLead && (reply.reason === 'failed' || reply.reason === 'timeout') ? 'unavailable' : reply.reason);
       // Something new may have been typed meanwhile
-      setText((current) => current || question);
+      if (!startLead) setText((current) => current || question);
     }
   }
+
+  function closeRequest({ result, text: closing }: ChatDecision) {
+    setConfirmation(null);
+    setError(result === 'expired' ? 'expired' : null);
+    if (closing) setMessages((current) => [...current, { role: 'ai', text: closing, sources: [] }]);
+    // The buttons are gone, so the keyboard goes on from the conversation
+    log.current?.focus();
+  }
+
+  const summary = confirmation && username && (
+    <LeadSummary key={confirmation.id} confirmation={confirmation} username={username} theme={theme} takesFocus={hasWritten} disabled={asked !== null} onDone={closeRequest} />
+  );
 
   return (
     <Card theme={theme}>
@@ -88,7 +107,9 @@ export function AiChat({ content, theme, username }: AiChatProps) {
               )}
             </div>
 
-            {messages.length === 0 && !asked && content.suggestions.length > 0 && (
+            {summary}
+
+            {messages.length === 0 && !asked && !confirmation && content.suggestions.length > 0 && (
               <ul className="flex flex-wrap gap-2">
                 {content.suggestions.map(({ question }, index) => (
                   <li key={index}>
@@ -127,18 +148,31 @@ export function AiChat({ content, theme, username }: AiChatProps) {
                 <SendHorizontal className="size-5" aria-hidden />
               </button>
             </form>
-            {error && (
-              <p role="alert" className="font-semibold">
-                {t(`errors.${error}`)}
-              </p>
-            )}
           </>
+        )}
+        {/* A request can be sent even while the AI is away */}
+        {!isAvailable && summary}
+        {!isAvailable && messages.map((message, index) => <Bubble key={index} message={message} theme={theme} />)}
+        {error && (
+          <p role="alert" className="font-semibold">
+            {t(`errors.${error}`)}
+          </p>
         )}
 
         <div role="group" aria-label={t('contact')} className="space-y-2 border-t border-current/15 pt-4">
           {content.contacts.map((contact, index) => (
             <ActionButton key={index} {...contact} theme={theme} />
           ))}
+          {isAvailable && !confirmation && (
+            <button
+              type="button"
+              disabled={asked !== null}
+              onClick={() => send(t('lead.start'), true)}
+              className="min-h-12 w-full rounded-lg border border-current/60 px-4 font-semibold focus-visible:outline-current disabled:opacity-60"
+            >
+              {t('lead.start')}
+            </button>
+          )}
         </div>
       </div>
     </Card>

@@ -1,5 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
-import { newUsername, openNewBlock, publishAs, signUp } from './helpers';
+import { expect, test } from '@playwright/test';
+import { isReading, newUsername, publishWithAi, question } from './helpers';
 
 // These run with AI_FAKE_MODELS=true: they check the screens and the rules around the AI, not its answers
 
@@ -20,26 +20,6 @@ function pdf(text: string) {
     return `${String(offset).padStart(10, '0')} 00000 n \n`;
   });
   return Buffer.from(`${file}xref\n0 6\n0000000000 65535 f \n${offsets.join('')}trailer\n<< /Root 1 0 R /Size 6 >>\nstartxref\n${file.length}\n%%EOF`);
-}
-
-const isReading = (page: Page) => expect(page.getByText('is answering visitors')).toBeVisible({ timeout: 20_000 });
-const question = (page: Page) => page.getByLabel('Your question');
-
-async function publishWithAi(page: Page, username: string) {
-  await signUp(page);
-  let form = await openNewBlock(page, 'Service or product');
-  await form.getByLabel('Service or product name').fill('Wedding package');
-  await form.getByLabel('Price').fill('5.000.000đ');
-  await form.getByRole('button', { name: 'Save' }).click();
-  form = await openNewBlock(page, 'Ask AI');
-  await form.getByRole('button', { name: 'Add question' }).click();
-  await form.getByLabel('Question', { exact: true }).fill('How much is the wedding package?');
-  await form.getByLabel('Button text').fill('Message me');
-  await form.getByLabel('Web address, email or phone number').fill('zalo.me/0900000000');
-  await form.getByRole('button', { name: 'Save' }).click();
-  await expect(page.getByText('Publish the page so the AI can start answering')).toBeVisible();
-  await publishAs(page, username);
-  await isReading(page);
 }
 
 test('a visitor asks, gets an answer with its source, and finds it again', async ({ page, browser }) => {
@@ -81,7 +61,7 @@ test('without the AI service the block shows the contact buttons', async ({ page
   const username = newUsername();
   await publishWithAi(page, username);
   const visitor = await (await browser.newContext()).newPage();
-  await visitor.route('/api/chat?*', (route) => route.fulfill({ json: { available: false, messages: [] } }));
+  await visitor.route('/api/chat?*', (route) => route.fulfill({ json: { available: false, messages: [], confirmation: null } }));
   await visitor.goto(`/u/${username}`);
   await expect(visitor.getByText('The AI cannot answer right now')).toBeVisible();
   await expect(question(visitor)).toHaveCount(0);

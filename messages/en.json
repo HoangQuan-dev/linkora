@@ -342,7 +342,19 @@
       "limit_page": "This page has had too many questions today. Please get in touch directly.",
       "unavailable": "The AI cannot answer right now. Try again in a few minutes, or get in touch directly.",
       "timeout": "That took too long. Your question is still in the box; press Send to try again.",
-      "failed": "That did not work. Your question is still in the box; press Send to try again."
+      "failed": "That did not work. Your question is still in the box; press Send to try again.",
+      "expired": "This request is no longer waiting. If you still want to send one, press Leave a request."
+    },
+    "lead": {
+      "start": "Leave a request",
+      "title": "Your request",
+      "name": "Name",
+      "contact": "Contact",
+      "consent": "The page owner will get these details and this conversation, to contact you. To change something, write it below.",
+      "agree": "Agree and send",
+      "sending": "Sending",
+      "cancel": "Cancel",
+      "failed": "That did not go through. Check your connection and press again."
     }
   },
   "knowledge": {

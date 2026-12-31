@@ -342,7 +342,19 @@
       "limit_page": "Hôm nay trang này đã nhận quá nhiều câu hỏi. Bạn liên hệ trực tiếp nhé.",
       "unavailable": "AI hiện chưa trả lời được. Thử lại sau ít phút hoặc liên hệ trực tiếp.",
       "timeout": "AI trả lời quá lâu. Câu hỏi vẫn còn trong ô, bạn bấm Gửi để thử lại.",
-      "failed": "Chưa trả lời được. Câu hỏi vẫn còn trong ô, bạn bấm Gửi để thử lại."
+      "failed": "Chưa trả lời được. Câu hỏi vẫn còn trong ô, bạn bấm Gửi để thử lại.",
+      "expired": "Yêu cầu này không còn chờ gửi. Nếu vẫn muốn gửi, bạn bấm Để lại yêu cầu."
+    },
+    "lead": {
+      "start": "Để lại yêu cầu",
+      "title": "Yêu cầu của bạn",
+      "name": "Tên",
+      "contact": "Liên hệ",
+      "consent": "Chủ trang sẽ nhận nội dung trên và cuộc trò chuyện này để liên hệ với bạn. Muốn sửa, bạn nhắn vào ô bên dưới.",
+      "agree": "Đồng ý gửi",
+      "sending": "Đang gửi",
+      "cancel": "Hủy",
+      "failed": "Chưa gửi được. Kiểm tra kết nối rồi bấm lại."
     }
   },
   "knowledge": {
