@@ -58,6 +58,12 @@ class Lead(TypedDict):
     confirmation_id: str | None
 
 
+def language_of(text: str) -> str:
+    """Vietnamese when the text has Vietnamese letters."""
+    is_vietnamese = any(ord(letter) > 0x1E00 or letter in "ăâđêôơưàáãèéìíòóõùúý" for letter in unicodedata.normalize("NFC", text.lower()))
+    return "vi" if is_vietnamese else "en"
+
+
 def lead_text(language: str, key: str, **values: str) -> str:
     return TEXTS.get(language, TEXTS["en"])[key].format(**values)
 

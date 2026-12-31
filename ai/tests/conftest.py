@@ -5,8 +5,9 @@ import uuid
 import psycopg
 import pytest
 
-from linkora_ai.db import create_pool
+from linkora_ai.db import create_pool, create_state_pool
 from linkora_ai.fake_models import FakeModels
+from linkora_ai.graph import open_graph
 
 DATABASE_URL = os.environ.get("TEST_DATABASE_URL", "postgresql://postgres:postgres@127.0.0.1:54322/postgres")
 
@@ -24,9 +25,19 @@ def service(price="5.000.000đ"):
     return block("service", {**content, "button": None}, SERVICE)
 
 
-def snapshot(*blocks, ai=True):
+def snapshot(*blocks, ai=True, ask=()):
     contacts = [{"label": "Zalo", "url": "https://zalo.me/0900000000"}]
-    assistant = block("ai", {"title": "", "greeting": "Chào bạn", "suggestions": [], "contacts": contacts}, AI)
+    assistant = block(
+        "ai",
+        {
+            "title": "",
+            "greeting": "Chào bạn",
+            "suggestions": [],
+            "contacts": contacts,
+            "leadQuestions": [{"question": text} for text in ask],
+        },
+        AI,
+    )
     color = "#ffffff"
     theme = {"primaryColor": color, "backgroundColor": color, "textColor": color, "cardColor": color}
     blocks = [*(blocks or (service(),)), *([assistant] if ai else [])]
@@ -89,6 +100,12 @@ def page(make_page):
 async def pool():
     async with create_pool(DATABASE_URL) as pool:
         yield pool
+
+
+@pytest.fixture(scope="session")
+async def graph():
+    async with create_state_pool(DATABASE_URL) as state_pool:
+        yield await open_graph(state_pool)
 
 
 @pytest.fixture

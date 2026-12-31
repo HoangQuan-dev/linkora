@@ -5,7 +5,7 @@ import unicodedata
 import zlib
 
 from .knowledge import Section
-from .leads import Lead, find_contact
+from .leads import Lead, find_contact, language_of
 from .models import EMBEDDING_SIZE, Details, Draft, FoundAnswer, Question, Route
 
 NOTES = {"vi": "[Chạy thử, không dùng AI]", "en": "[Test mode, no AI used]"}
@@ -23,7 +23,6 @@ class FakeModels:
 
     async def route(self, question: Question) -> Route:
         text = question.text.lower()
-        is_vietnamese = any(ord(letter) > 0x1E00 or letter in "ăâđêôơưàáãèéìíòóõùúý" for letter in text)
         intent = "question"
         if re.search(r"muốn (đặt|mua|hợp tác|thuê)|want to (book|buy|order|hire)", text):
             intent = "buy"
@@ -31,7 +30,7 @@ class FakeModels:
             intent = "other"
         elif question.asked and "?" not in text:
             intent = "buy"
-        return Route(intent=intent, language="vi" if is_vietnamese else "en", question=question.text)
+        return Route(intent=intent, language=language_of(text), question=question.text)
 
     async def answer(self, question: Question, search_text: str, language: str, sources: list[Section]) -> Draft:
         wanted = _words(search_text)
