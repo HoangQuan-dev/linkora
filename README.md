@@ -1,196 +1,70 @@
-# 🚀 Linkora - Link-in-Bio Page Builder
+# Linkora
 
-A modern, responsive link-in-bio page builder built with Next.js, TypeScript, and Tailwind CSS. Create beautiful, customizable profile pages to showcase all your links in one place.
+One page for everything you share: social accounts, shop, contact details. Each page gets a short address, `/u/your-name`.
 
-![Linkora Screenshot](https://via.placeholder.com/800x400/3B82F6/FFFFFF?text=Linkora+Link-in-Bio+Builder)
+The interface is in Vietnamese and English.
 
-## ✨ Features
+## What works today
 
-### 🎨 **Beautiful Design**
-- Modern, responsive interface
-- Mobile-first design approach
-- Smooth animations with Framer Motion
-- Multiple theme presets (Ocean, Sunset, Forest, Dark Mode, Minimal)
+- Sign up with an email and password, confirm by email, reset a forgotten password.
+- Build a page from 7 kinds of block: link, social accounts, text, pictures, service or product, questions and answers, and a custom card. Sort them by dragging, with the keyboard or with buttons.
+- Start from a template (Creator, Shop, Freelancer) or a blank page.
+- Upload pictures. They are made smaller first, and the location phones store in them is removed.
+- Edit the profile and colors with a live preview. Changes save by themselves.
+- Publish when ready. Visitors keep seeing the last published version while you edit.
+- Two open tabs cannot overwrite each other, and unsaved edits survive a lost connection or an expired session.
+- Real view and click counts for 7, 30 or 90 days. The owner's own visits and known bots are left out.
+- A QR code for the page address.
+- Pages made with the old browser-only version can be imported once after signing up.
 
-### 🛠️ **Customization**
-- **Profile Customization**: Edit title, bio, and avatar
-- **Theme System**: Choose from preset themes or create custom colors
-- **Link Management**: Add, edit, delete, and reorder links
-- **Icon Detection**: Automatic icon detection for popular platforms
-- **Live Preview**: See changes in real-time
+## Not built yet
 
-### 📱 **Responsive Experience**
-- Perfect mobile and desktop layouts
-- Device-specific preview modes
-- Touch-friendly interface
-- Fast loading and smooth interactions
+Questions answered by AI, and collecting customer requests. The plan is in [docs/superpowers](docs/superpowers).
 
-### 🔗 **Link Management**
-- Support for any URL (websites, social media, email, etc.)
-- Smart icon detection for 25+ popular platforms
-- Link visibility toggle (show/hide)
-- Drag-and-drop reordering
-- URL validation and formatting
+## Run it on your machine
 
-### 🎯 **Creator-Focused**
-- Instagram, Twitter, TikTok, YouTube support
-- Portfolio and business links
-- Email and contact integration
-- Custom branding options
-
-## 🚀 Quick Start
-
-### Prerequisites
-- Node.js 18+ 
-- npm or yarn
-
-### Installation
-
-1. **Clone the repository**
-   ```bash
-   git clone <repository-url>
-   cd linkora
-   ```
-
-2. **Install dependencies**
-   ```bash
-   npm install
-   ```
-
-3. **Start the development server**
-   ```bash
-   npm run dev
-   ```
-
-4. **Open your browser**
-   Navigate to [http://localhost:3000](http://localhost:3000)
-
-### Build for Production
+You need Node.js 22 or newer and Docker.
 
 ```bash
-npm run build
-npm start
+make setup
+make db
+cp .env.example .env.local
 ```
 
-## 🏗️ Tech Stack
+Fill in `.env.local` with the values from `npx supabase status -o env`, then:
 
-- **Framework**: Next.js 15 (App Router)
-- **Language**: TypeScript
-- **Styling**: Tailwind CSS v4
-- **State Management**: Zustand
-- **Animations**: Framer Motion
-- **Icons**: Lucide React
-- **Color Picker**: React Colorful
-- **Storage**: localStorage (MVP)
-
-## 📁 Project Structure
-
-```
-linkora/
-├── src/
-│   ├── app/                    # Next.js App Router
-│   │   ├── page.tsx           # Main editor page
-│   │   ├── layout.tsx         # Root layout
-│   │   └── profile/[id]/      # Public profile pages
-│   ├── components/            # React components
-│   │   ├── Editor.tsx         # Main editor interface
-│   │   ├── PreviewPane.tsx    # Live preview component
-│   │   ├── LinkBlock.tsx      # Individual link component
-│   │   └── ThemePicker.tsx    # Theme customization
-│   ├── lib/                   # Libraries and utilities
-│   │   └── store.ts           # Zustand state management
-│   ├── types/                 # TypeScript type definitions
-│   │   └── index.ts           # Main types and interfaces
-│   └── utils/                 # Utility functions
-│       └── index.ts           # Helper functions
-├── public/                    # Static assets
-└── README.md
+```bash
+make seed
+make web
 ```
 
-## 🎨 Theme System
+Open http://localhost:3000. `make seed` prints the demo account. Emails sent by the local app arrive at http://127.0.0.1:54324, not in a real inbox.
 
-Linkora includes 5 built-in theme presets:
+| Command | What it does |
+| --- | --- |
+| `make web` | Run the app |
+| `make seed` | Create the demo account and page (local only) |
+| `make test` | Unit tests |
+| `make test-db` | Database rules: who can read and change what |
+| `make test-e2e` | Browser tests |
 
-1. **Ocean** - Light blue gradient theme
-2. **Sunset** - Warm orange gradient theme  
-3. **Forest** - Fresh green gradient theme
-4. **Dark Mode** - Purple dark theme
-5. **Minimal** - Clean, simple theme
+## How a page is stored
 
-### Custom Themes
-- Custom primary colors
-- Background customization
-- Text color adjustment
-- Card styling options
+- **Draft:** the `pages` and `blocks` tables. Only the owner can read them.
+- **Published page:** each publish adds a full copy to `page_versions`. Visitors only ever read the newest copy.
+- **Block content:** one schema per type in `src/lib/page/blocks.ts`.
+- **Revision number:** every save and publish sends the revision it started from. If the page has moved on, the save is refused and the editor asks what to do.
+- **Events:** views and clicks go through `record_event`, which checks that the page is published and the link is on it.
 
-## 🔗 Supported Platforms
+Access rules live in the database ([supabase/migrations](supabase/migrations)), not only in the app.
 
-Auto-detected icons for 25+ platforms including:
-- Social: Instagram, Twitter/X, TikTok, Facebook, LinkedIn
-- Video: YouTube, Twitch, Vimeo
-- Music: Spotify, SoundCloud, Apple Music
-- Professional: GitHub, Behance, Dribbble
-- Communication: Discord, Telegram, WhatsApp
-- E-commerce: Etsy, Amazon
-- Creator Economy: Patreon, Ko-fi
-- And many more...
+## Code map
 
-## 📱 Usage
-
-### Creating Your Profile
-1. **Set up your profile**: Add your name, bio, and avatar
-2. **Add your links**: Include all your important links
-3. **Customize the theme**: Choose colors that match your brand
-4. **Share your page**: Copy the shareable URL
-
-### Managing Links
-- **Add Link**: Click the "Add New Link" button
-- **Edit Link**: Click "Edit" on any existing link
-- **Reorder Links**: Drag and drop to reorder (coming soon)
-- **Hide/Show Links**: Toggle visibility without deleting
-
-### Sharing
-Your profile gets a unique URL like: `https://your-domain.com/profile/your-id`
-
-## 🛠️ Development
-
-### Available Scripts
-
-- `npm run dev` - Start development server
-- `npm run build` - Build for production
-- `npm run start` - Start production server
-- `npm run lint` - Run ESLint
-
-### Contributing
-
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Run tests and linting
-5. Submit a pull request
-
-## 🔮 Future Enhancements
-
-- [ ] Drag-and-drop link reordering
-- [ ] Custom link icons
-- [ ] Avatar upload functionality
-- [ ] Analytics and click tracking
-- [ ] Custom domains
-- [ ] Team collaboration
-- [ ] Advanced customization options
-- [ ] API for external integrations
-
-## 📄 License
-
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
-## 🤝 Support
-
-If you have any questions or need help, please:
-- Open an issue on GitHub
-- Check the documentation
-- Contact the development team
-
----
-
-**Built with ❤️ by the Linkora team**
+| Folder | Contents |
+| --- | --- |
+| `src/app` | Routes |
+| `src/components/editor` | The owner's editor |
+| `src/components/page` | The page itself, shared by the preview and the public address |
+| `src/lib/page` | Page rules, saving, publishing, statistics |
+| `messages` | Interface text |
+| `supabase` | Database schema and its tests |

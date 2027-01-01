@@ -1,26 +1,102 @@
 @import "tailwindcss";
 
+/* The Linkora look: a blue enamel house-number plate on a painted wall */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --enamel: #17479e;
+  --enamel-deep: #0f2f6b;
+  --link: #17479e;
+  --wall: #f6c445;
+  --wall-ink: #14213a;
+  --ground: #eaeff5;
+  --surface: #ffffff;
+  --ink: #14213a;
+  --muted: #52607a;
+  --line: #cbd5e3;
+  --field-line: #7d8ba3;
+  --good: #1b6b50;
+  --bad: #b3261e;
+  color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --enamel: #2a5fc4;
+    --enamel-deep: #1c479b;
+    --link: #9bbcff;
+    --ground: #101a2c;
+    --surface: #18253c;
+    --ink: #e8eef8;
+    --muted: #a5b3ca;
+    --line: #2e3f5c;
+    --field-line: #6f82a3;
+    --good: #6fd0ab;
+    --bad: #ff9a90;
+    color-scheme: dark;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@theme inline {
+  --color-enamel: var(--enamel);
+  --color-enamel-deep: var(--enamel-deep);
+  --color-link: var(--link);
+  --color-wall: var(--wall);
+  --color-wall-ink: var(--wall-ink);
+  --color-ground: var(--ground);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-field-line: var(--field-line);
+  --color-good: var(--good);
+  --color-bad: var(--bad);
+  --font-sans: var(--font-archivo), system-ui, sans-serif;
+}
+
+@layer base {
+  body {
+    background: var(--ground);
+    color: var(--ink);
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  button:not(:disabled),
+  summary,
+  select {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--link);
+    outline-offset: 2px;
+  }
+
+  dialog::backdrop {
+    background: rgb(10 20 40 / 0.6);
+  }
+}
+
+@utility plate {
+  background: var(--enamel);
+  color: #fff;
+  border-radius: 6px;
+  /* The white line stamped just inside the edge of the plate */
+  box-shadow: inset 0 0 0 3px var(--enamel), inset 0 0 0 5px #fff;
+  font-stretch: 78%;
+  font-weight: 700;
+}
+
+@utility wide {
+  font-stretch: 115%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition-duration: 0s !important;
+    animation-duration: 0s !important;
+  }
 }
