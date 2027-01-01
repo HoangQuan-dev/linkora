@@ -18,6 +18,7 @@ export const BLOCK_LIMITS = {
   greeting: 300,
   suggestions: 4,
   contacts: 3,
+  leadQuestions: 5,
 } as const;
 
 const required = (max: number) => z.string().trim().min(1).max(max);
@@ -66,6 +67,8 @@ export const contentSchemas = {
     suggestions: z.array(z.object({ question: required(BLOCK_LIMITS.question) })).max(BLOCK_LIMITS.suggestions),
     /** Shown whenever the AI cannot help, so there is always one. */
     contacts: z.array(button).min(1).max(BLOCK_LIMITS.contacts),
+    /** What to ask a visitor who wants to buy. Blocks saved before this existed have none. */
+    leadQuestions: z.array(z.object({ question: required(BLOCK_LIMITS.question) })).max(BLOCK_LIMITS.leadQuestions).default([]),
   }),
 };
 
@@ -97,7 +100,7 @@ export const EMPTY_CONTENT: BlockContent = {
   service: { title: '', description: '', imageUrl: '', price: '', button: null },
   faq: { items: [{ question: '', answer: '' }] },
   custom: { title: '', imageUrl: '', imageAlt: '', body: '', buttons: [] },
-  ai: { title: '', greeting: '', suggestions: [], contacts: [{ label: '', url: '' }] },
+  ai: { title: '', greeting: '', suggestions: [], contacts: [{ label: '', url: '' }], leadQuestions: [] },
 };
 
 /** Trims every text and completes every address, so "facebook.com/lan" is accepted. */

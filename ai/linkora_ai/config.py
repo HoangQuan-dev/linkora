@@ -1,4 +1,4 @@
-from pydantic import SecretStr, model_validator
+from pydantic import SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -14,6 +14,15 @@ class Settings(BaseSettings):
     # Runs without a key, for tests and for looking at the interface
     ai_fake_models: bool = False
     answer_timeout_seconds: float = 20
+    # Emails about new requests; without a server none are sent
+    smtp_url: SecretStr | None = None
+    email_from: str = ""
+    site_url: str = "http://localhost:3000"
+
+    @field_validator("smtp_url", mode="before")
+    @classmethod
+    def treat_empty_as_missing(cls, value):
+        return value or None
 
     @model_validator(mode="after")
     def check(self):
@@ -21,4 +30,6 @@ class Settings(BaseSettings):
             raise ValueError("AI_SERVICE_TOKEN must have at least 20 characters")
         if not self.ai_fake_models and not (self.gemini_api_key and self.gemini_api_key.get_secret_value()):
             raise ValueError("Set GEMINI_API_KEY in ai/.env, or AI_FAKE_MODELS=true to run without AI")
+        if self.smtp_url and not self.email_from:
+            raise ValueError("Set EMAIL_FROM, the sender of emails about new requests")
         return self

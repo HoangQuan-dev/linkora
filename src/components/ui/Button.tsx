@@ -5,6 +5,7 @@ const VARIANTS = {
   primary: 'bg-enamel text-white hover:bg-enamel-deep',
   secondary: 'border border-field-line bg-surface text-ink hover:bg-ground',
   quiet: 'text-link hover:bg-ground',
+  danger: 'bg-bad text-surface hover:opacity-90',
 };
 
 type ButtonProps = ComponentProps<'button'> & { variant?: keyof typeof VARIANTS };

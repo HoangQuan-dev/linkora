@@ -1,18 +1,6 @@
 # Tiến độ Linkora
 
-Cập nhật 31/12/2026. Phase 1, 2 và 3 đã xong trên nhánh `linkora-phase-3`.
-
-**Tạm dừng 31/12/2026, 10:18, theo yêu cầu của Quan.** Đang chờ Quan duyệt plan Phase 4; chưa viết dòng code nào của phase này.
-
-## Làm tiếp từ đâu
-
-1. Hỏi Quan chọn: duyệt và làm luôn (khuyên chọn: một phiên làm cả 7 phần, một reviewer độc lập ở cuối), review từng phần, hay đổi plan.
-2. Bốn điểm Quan chưa xác nhận:
-   - Bản tóm tắt chỉ dùng đúng chữ khách đã gõ, AI không viết lại.
-   - Email báo không chứa tên hay liên hệ của khách, chỉ có số yêu cầu mới và link hộp thư.
-   - Chỉ nhận số điện thoại hoặc email làm cách liên hệ.
-   - Câu hỏi hiện nguyên văn chủ trang viết, không dịch cho khách nói ngôn ngữ khác.
-3. Khi được duyệt: tạo nhánh `linkora-phase-4` từ `linkora-phase-3`, làm theo `docs/superpowers/plans/2026-12-31-linkora-phase-4.md` từ Task 1. Không reset database local.
+Cập nhật 31/12/2026. Phase 1 đến 4 đã xong trên nhánh `linkora-phase-4`.
 
 ## Trạng thái
 
@@ -21,32 +9,35 @@ Cập nhật 31/12/2026. Phase 1, 2 và 3 đã xong trên nhánh `linkora-phase-
 | Phase 1: lưu, xuất bản, thống kê, giao diện mới | Xong, đã review độc lập |
 | Phase 2: 7 loại block, kéo thả, mẫu trang, tải ảnh | Xong, đã review độc lập |
 | Phase 3: Hỏi AI | Xong, đã review độc lập. **Chưa chạy với Gemini thật** |
-| Phase 4: khách để lại yêu cầu | Có plan, chờ Quan duyệt; chưa viết code |
+| Phase 4: khách để lại yêu cầu | Xong, đã review độc lập. **Chưa chạy với Gemini thật, chưa gửi email thật** |
+| Phase 5: tạo block bằng câu lệnh | Có plan, chờ Quan duyệt; chưa viết code |
 
-Chưa push, chưa mở PR, chưa deploy. Nhánh: `linkora-phase-1` → `linkora-phase-2` → `linkora-phase-3`; `main` chưa đổi.
+Chưa push, chưa mở PR, chưa deploy. Nhánh: `linkora-phase-1` → `linkora-phase-2` → `linkora-phase-3` → `linkora-phase-4`; `main` chưa đổi.
 
 ## Kết quả kiểm tra
 
 | Kiểm tra | Kết quả |
 |---|---|
-| Unit test web | 120/120 |
-| Database (pgTAP) | 60/60 |
-| Service AI (pytest) | 120/120, dùng model giả |
-| Trình duyệt (Playwright) | 28/28, dùng model giả |
+| Unit test web | 124/124 |
+| Database (pgTAP) | 87/87 |
+| Service AI (pytest) | 197/197, dùng model giả |
+| Trình duyệt (Playwright) | 38/38, dùng model giả |
 | Lint, typecheck, build | Qua |
 
 Chất lượng câu trả lời chưa được đo. Cách đo: `ai/evals/README.md`. Chưa thử trên Safari và điện thoại thật.
 
 ## Việc tiếp theo
 
-1. Quan duyệt plan Phase 4: `docs/superpowers/plans/2026-12-31-linkora-phase-4.md`. UI/UX đã được Quan duyệt ngày 31/12/2026.
+1. Quan xem phần khách để lại yêu cầu và hộp thư "Yêu cầu" ở local.
 2. Quan điền khóa Gemini, chạy `make eval`, chấm cột `person_check`, ghi kết quả vào `ai/evals/README.md`.
 3. Sửa khóa SSH rồi push và mở PR.
+4. Quan duyệt plan Phase 5: `docs/superpowers/plans/2026-12-31-linkora-phase-5.md`. Duyệt xong thì tạo nhánh `linkora-phase-5` từ `linkora-phase-4` và làm từ Task 1.
 
 ## Cần Quan làm
 
 - **Khóa Gemini:** lấy tại https://aistudio.google.com/apikey, tự điền `GEMINI_API_KEY` vào `ai/.env` và đổi `AI_FAKE_MODELS=false`. Chưa có khóa thì AI chạy ở chế độ thử và tự ghi rõ điều đó trong câu trả lời.
 - **Khóa SSH:** GitHub đang từ chối `id_ed25519_myproject`, nên chưa push được.
+- **Email thật (khi đưa lên mạng):** điền `SMTP_URL`, `EMAIL_FROM`, `SITE_URL` trong `ai/.env`. Ở local, email vào Mailpit: http://localhost:54324.
 
 ## Chạy lại
 
@@ -56,8 +47,6 @@ make seed   # dữ liệu demo, trang /u/lan-pham
 make ai     # cửa sổ thứ nhất
 make web    # cửa sổ thứ hai, http://localhost:3000
 ```
-
-Server web và AI đã tắt khi tạm dừng. Supabase local vẫn chạy trong Docker.
 
 `make test-e2e` cần cả web và service AI đang chạy với `AI_FAKE_MODELS=true`.
 
@@ -81,6 +70,16 @@ Phase 3 (phần đầu có trong plan):
 - Xuất bản bản mới thì khách không thấy lại các câu trả lời cũ, vì chúng có thể chứa giá cũ.
 - Đang sửa dở một mục thì chưa xuất bản được; phải bấm Lưu hoặc Hủy trước.
 
+Phase 4 (phần đầu có trong plan):
+- Bản tóm tắt chỉ dùng chữ khách đã gõ. Email báo không chứa thông tin khách. Liên hệ chỉ nhận số điện thoại hoặc email. Câu hỏi hiện nguyên văn chủ trang viết.
+- Mỗi cuộc trò chuyện chỉ xử lý một việc một lúc, đánh dấu bằng `conversations.busy_until`. Không giữ kết nối database trong lúc AI trả lời.
+- AI lỗi hoặc quá giờ thì yêu cầu đang chờ giữ nguyên như trước tin nhắn đó. Khách đóng trang thì câu trả lời vẫn chạy cho xong.
+- Chủ trang chỉ đọc được phần trò chuyện khách còn thấy lúc đồng ý (từ lần xuất bản gần nhất).
+- Yêu cầu đang chờ vẫn gửi được khi AI tắt. Lời đồng ý ghi "Chủ trang" thay vì tên.
+- Nút "Để lại yêu cầu" vẫn hiện khi đang hỏi dở; bấm lại thì nhắc câu đang hỏi.
+- Hộp thư tải lại theo từng 20 yêu cầu, tối đa khoảng 900.
+- Mẫu câu hỏi dùng tên của mẫu trang: Nhà sáng tạo, Bán hàng, Làm nghề tự do.
+
 ## Lỗi nhỏ đã biết, chưa sửa
 
 - Lượt xem và click có thể bị gửi khống bằng khóa công khai, chưa giới hạn tần suất.
@@ -92,3 +91,11 @@ Phase 3 (phần đầu có trong plan):
 - Bộ kiểm giá không biết giá thuộc dịch vụ nào: hai dịch vụ cùng được trích nguồn mà bị đổi giá cho nhau thì không phát hiện được.
 - Giới hạn 20 câu dựa vào cookie; người cố ý phá có thể dùng hết 200 câu mỗi ngày của một trang. Cần chặn theo IP trước khi mở công khai.
 - Kéo thả đúng lúc đang lưu chưa có test riêng.
+- Xóa một yêu cầu cũng xóa cả cuộc trò chuyện, nên yêu cầu khác khách đó đang viết dở sẽ hết hạn. Lời cảnh báo chưa nói điều này.
+- Hộp thư tải lại thất bại khi quay lại cửa sổ thì danh sách đang có bị thay bằng thông báo lỗi.
+- Khi tồn nhiều email chưa gửi, chủ trang có thể nhận trùng email.
+- Email gửi lỗi chỉ được thử lại khi có yêu cầu khác, tối đa 5 lần. Chưa tắt được email theo từng trang.
+- Khi AI tắt, trình đọc màn hình không được báo kết quả gửi và con trỏ bàn phím bị mất chỗ.
+- Trang được xuất bản lại đúng lúc AI đang trả lời thì câu trả lời của khách có thể bị ghi vào câu hỏi kế tiếp; khách vẫn thấy trong bản tóm tắt.
+- Đổi trạng thái khi đang lọc làm yêu cầu biến khỏi danh sách, con trỏ bàn phím không quay về chỗ cũ.
+- Số viết kiểu `+84 (0)901…` được nhận nhưng link gọi có thể sai.

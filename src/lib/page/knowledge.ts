@@ -4,15 +4,13 @@ import { after } from 'next/server';
 import { z } from 'zod';
 import { callAiService, isAiConfigured } from '@/lib/ai/service';
 import { createServerSupabase, type ServerSupabase } from '@/lib/supabase/server';
-import type { ActionResult, Knowledge, KnowledgeFile } from './types';
+import { fail, type ActionResult, type Knowledge, type KnowledgeFile } from './types';
 
 const BUCKET = 'knowledge-files';
 const LINK_SECONDS = 600;
 const INDEX_TIMEOUT_MS = 280_000;
 // A run that takes longer was cut off
 const STUCK_MS = 5 * 60_000;
-
-const fail = (error: 'invalid' | 'unavailable' | 'signed_out') => ({ ok: false, error }) as const;
 
 export async function getKnowledge(pageId: string): Promise<ActionResult<Knowledge>> {
   if (!z.uuid().safeParse(pageId).success) return fail('invalid');

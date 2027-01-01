@@ -9,10 +9,12 @@ from fastapi.responses import StreamingResponse
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, Field, StringConstraints
 
-from .chat import chat, find_open_page, read_messages
+from .chat import Message, Service, chat, confirm_request, read_chat
 from .config import Settings
-from .db import create_pool
+from .db import create_pool, create_state_pool
+from .emails import send_lead_emails
 from .fake_models import FakeModels
+from .graph import open_graph
 from .indexing import build_index
 from .models import GeminiModels
 
@@ -36,13 +38,28 @@ class ChatRequest(BaseModel):
     visitorId: UUID
     message: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=1000)]
     isOwner: bool
+    startLead: bool = False
+
+
+class ConfirmRequest(BaseModel):
+    username: Username
+    visitorId: UUID
+    confirmationId: UUID
+    agree: bool
+    isOwner: bool
+
+
+def _service(request: Request) -> Service:
+    state = request.app.state
+    return Service(state.pool, state.graph, state.models)
 
 
 def create_app(settings: Settings) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app: FastAPI):
-        async with create_pool(settings.database_url) as pool:
+        async with create_pool(settings.database_url) as pool, create_state_pool(settings.database_url) as state_pool:
             app.state.pool = pool
+            app.state.graph = await open_graph(state_pool)
             app.state.models = FakeModels() if settings.ai_fake_models else GeminiModels(settings)
             yield
 
@@ -67,23 +84,23 @@ def create_app(settings: Settings) -> FastAPI:
 
     @app.get("/v1/chat", dependencies=website_only)
     async def history(username: Username, visitorId: UUID, request: Request):
-        page = await find_open_page(request.app.state.pool, username)
-        messages = await read_messages(request.app.state.pool, page.id, str(visitorId)) if page else []
-        return {"available": page is not None, "messages": messages}
+        return await read_chat(_service(request), username, str(visitorId))
 
     @app.post("/v1/chat", dependencies=website_only)
     async def send(body: ChatRequest, request: Request):
-        state = request.app.state
-        events = chat(
-            state.pool,
-            state.models,
-            body.username,
-            str(body.visitorId),
-            body.message,
-            body.isOwner,
-            settings.answer_timeout_seconds,
-        )
+        message = Message(body.username, str(body.visitorId), body.message, body.isOwner, body.startLead)
+        events = chat(_service(request), message, settings.answer_timeout_seconds)
         return StreamingResponse(events, media_type="text/event-stream", headers={"Cache-Control": "no-store"})
+
+    @app.post("/v1/chat/confirm", dependencies=website_only)
+    async def confirm(body: ConfirmRequest, request: Request):
+        confirmation_id = str(body.confirmationId)
+        return await confirm_request(_service(request), body.username, str(body.visitorId), confirmation_id, body.agree, body.isOwner)
+
+    @app.post("/v1/leads/notify", dependencies=website_only)
+    async def notify(request: Request):
+        await send_lead_emails(request.app.state.pool, settings)
+        return {"ok": True}
 
     return app
 

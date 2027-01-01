@@ -1,9 +1,10 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useStore } from 'zustand';
 import { AuthDialog } from '@/components/auth/AuthDialog';
+import { LeadsPanel } from '@/components/leads/LeadsPanel';
 import { PageView } from '@/components/page/PageView';
 import { StatsPanel } from '@/components/stats/StatsPanel';
 import { Notice } from '@/components/ui/Notice';
@@ -12,6 +13,7 @@ import { publishPage, saveDraft } from '@/lib/page/actions';
 import { createAutosave, readStoredDraft, type Autosave, type StoredDraft } from '@/lib/page/autosave';
 import { callAction } from '@/lib/page/call-action';
 import { LEGACY_IMPORT_KEY, LEGACY_STORE_KEY, readLegacyPage, type LegacyPage } from '@/lib/page/legacy-import';
+import { countNewLeads } from '@/lib/page/leads';
 import { pageDraftSchema } from '@/lib/page/schema';
 import { createEditorStore } from '@/lib/page/store';
 import type { ActionError, OwnerPage, SaveStatus } from '@/lib/page/types';
@@ -29,16 +31,17 @@ import { SectionTabs, type Section } from './SectionTabs';
 import { TemplateDialog } from './TemplateDialog';
 import { ThemePanel } from './ThemePanel';
 
-type EditorAppProps = { initialPage: OwnerPage; user: { id: string; email: string } };
+type EditorAppProps = { initialPage: OwnerPage; user: { id: string; email: string }; initialSection: Section };
 
-export function EditorApp({ initialPage, user }: EditorAppProps) {
+export function EditorApp({ initialPage, user, initialSection }: EditorAppProps) {
   const t = useTranslations();
   const [store] = useState(() => createEditorStore(initialPage));
   const autosave = useRef<Autosave | null>(null);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('saved');
   const [isValid, setIsValid] = useState(true);
   const [needsSignIn, setNeedsSignIn] = useState(false);
-  const [section, setSection] = useState<Section>('profile');
+  const [section, setSection] = useState<Section>(initialSection);
+  const [newLeads, setNewLeads] = useState(0);
   const [openBlocks, setOpenBlocks] = useState<string[]>([]);
   const [dialog, setDialog] = useState<'address' | 'addressThenPublish' | 'qr' | null>(null);
   const [storedDraft, setStoredDraft] = useState<StoredDraft | null>(null);
@@ -95,6 +98,18 @@ export function EditorApp({ initialPage, user }: EditorAppProps) {
     if (notice) noticeRef.current?.scrollIntoView({ block: 'nearest' });
   }, [notice]);
 
+  const countLeads = useCallback(async () => {
+    const result = await callAction(countNewLeads(initialPage.pageId));
+    // The number is a hint; the tab itself says when something is wrong
+    if (result.ok) setNewLeads(result.data);
+  }, [initialPage.pageId]);
+
+  useEffect(() => {
+    void countLeads();
+    window.addEventListener('focus', countLeads);
+    return () => window.removeEventListener('focus', countLeads);
+  }, [countLeads, section]);
+
   async function publish() {
     if (hasOpenChanges) {
       setSection('blocks');
@@ -146,7 +161,7 @@ export function EditorApp({ initialPage, user }: EditorAppProps) {
         />
         <div className="grid min-h-0 grow lg:grid-cols-[minmax(0,1fr)_minmax(420px,44%)]">
           <main className="flex min-h-0 min-w-0 flex-col">
-            <SectionTabs section={section} onChange={setSection} />
+            <SectionTabs section={section} newLeads={newLeads} onChange={setSection} />
             <div className="min-h-0 grow overflow-y-auto">
               <div className={cn('mx-auto max-w-2xl space-y-6 px-5 py-6 sm:px-8', section === 'preview' && 'max-lg:hidden')}>
                 {!isValid && <Notice tone="bad">{t('errors.action.invalid')}</Notice>}
@@ -161,6 +176,7 @@ export function EditorApp({ initialPage, user }: EditorAppProps) {
                   <BlocksPanel openBlocks={openBlocks} onOpen={openBlockForm} onClose={closeBlockForm} />
                 </div>
                 {section === 'theme' && <ThemePanel />}
+                {section === 'leads' && <LeadsPanel onChanged={countLeads} />}
                 {section === 'stats' && <StatsPanel />}
               </div>
             </div>

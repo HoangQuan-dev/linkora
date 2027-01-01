@@ -15,12 +15,9 @@ The interface is in Vietnamese and English.
 - Two open tabs cannot overwrite each other, and unsaved edits survive a lost connection or an expired session.
 - Real view and click counts for 7, 30 or 90 days. The owner's own visits and known bots are left out.
 - **Ask AI:** visitors ask questions and get answers taken only from the published page and up to 3 PDF files. Each answer names its source.
+- **Requests:** when a visitor wants to buy, the AI asks what the owner wants to know, one thing at a time. The visitor checks a summary and agrees before anything is sent. The owner reads it in an inbox and gets an email.
 - A QR code for the page address.
 - Pages made with the old browser-only version can be imported once after signing up.
-
-## Not built yet
-
-Collecting customer requests: the AI points people who want to buy to the contact buttons instead. The plan is in [docs/superpowers](docs/superpowers).
 
 ## Run it on your machine
 
@@ -81,6 +78,17 @@ A visitor can ask 20 questions a day and a page can receive 200. Conversations a
 
 Access rules live in the database ([supabase/migrations](supabase/migrations)), not only in the app.
 
+## How a request is taken
+
+1. A message that says the visitor wants to buy, or the button "Leave a request", starts it. The owner's questions come first, then name and contact. The visitor can still ask about the page in between, skip a question or stop.
+2. Code keeps only words the visitor typed, and accepts a phone number or an email address as contact.
+3. LangGraph pauses at the summary and keeps the state in the database, so the summary survives a reload or a restart of the service.
+4. Agreeing saves the request once, even when the button is pressed twice. Editing a detail makes a new summary, and the old one can no longer be sent.
+
+Owners read their requests under **Requests**. Deleting one also deletes the conversation behind it.
+
+**Email:** set `SMTP_URL`, `EMAIL_FROM` and `SITE_URL` in `ai/.env`; [ai/.env.example](ai/.env.example) shows the local values. The email gives the number of new requests and a link, never the visitor's name or contact. Without `SMTP_URL` no email is sent and the inbox still works. An email that fails is tried again when the next request comes in, up to 5 times.
+
 ## Code map
 
 | Folder | Contents |
@@ -88,6 +96,7 @@ Access rules live in the database ([supabase/migrations](supabase/migrations)), 
 | `src/app` | Routes |
 | `src/components/editor` | The owner's editor |
 | `src/components/page` | The page itself, shared by the preview and the public address |
+| `src/components/leads` | The owner's inbox |
 | `src/lib/page` | Page rules, saving, publishing, statistics |
 | `src/lib/ai` | Talking to the AI service |
 | `ai` | The AI service (Python) and its tests |

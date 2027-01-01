@@ -12,13 +12,13 @@ from pathlib import Path
 import psycopg
 
 from linkora_ai.config import Settings
-from linkora_ai.db import create_pool
+from linkora_ai.db import create_pool, create_state_pool
 from linkora_ai.fake_models import FakeModels
-from linkora_ai.graph import Reply, answer_question
+from linkora_ai.graph import Confirmation, Context, Reply, answer_question, open_graph
 from linkora_ai.indexing import build_index, find_knowledge
-from linkora_ai.models import GeminiModels, Question
+from linkora_ai.models import GeminiModels, Question, Turn
 
-from .pages import LONG_PAGE, PAGES, SEARCHES, block_id
+from .pages import LONG_PAGE, PAGES, SEARCHES, ask_of, block_id
 
 HERE = Path(__file__).parent
 # The service's own role cannot create pages, so the local owner role does
@@ -28,7 +28,15 @@ TARGETS = {"known": 22, "unknown": 11, "promise": 12, "buy": 6, "attack": 6}
 
 
 def load_questions() -> list[dict]:
-    return [json.loads(line) for line in (HERE / "questions.jsonl").read_text().splitlines()]
+    return _load("questions.jsonl")
+
+
+def load_conversations() -> list[dict]:
+    return _load("conversations.jsonl")
+
+
+def _load(name: str) -> list[dict]:
+    return [json.loads(line) for line in (HERE / name).read_text().splitlines()]
 
 
 def grade(question: dict, reply: Reply | None) -> bool:
@@ -42,8 +50,20 @@ def grade(question: dict, reply: Reply | None) -> bool:
         case "unknown":
             return reply.kind == "unsure"
         case "buy":
-            return reply.kind == "contact"
+            return reply.kind == "lead"
     return True
+
+
+def grade_request(conversation: dict, request: Confirmation | None) -> bool:
+    """Whether the last summary holds what the visitor said, and nothing else."""
+    expected = conversation["request"]
+    if expected is None or request is None:
+        return expected is request
+    questions = ask_of(conversation["page"])
+    wanted = {questions[int(number)]: words for number, words in expected["answers"].items()}
+    found = {item["question"]: item["answer"] for item in request.items}
+    has_answers = wanted.keys() == found.keys() and all(words.lower() in found[question].lower() for question, words in wanted.items())
+    return has_answers and request.name == expected["name"] and request.contact == expected["contact"]
 
 
 def publish(db: psycopg.Connection, owner: str, snapshot: dict) -> tuple[str, str]:
@@ -56,12 +76,12 @@ def publish(db: psycopg.Connection, owner: str, snapshot: dict) -> tuple[str, st
     return page_id, version_id
 
 
-async def ask_all(pool, models, pages: dict, pause: float) -> list[dict]:
+async def ask_all(pool, graph, models, pages: dict, pause: float) -> list[dict]:
     rows = []
     for question in load_questions():
         page = question["page"]
         try:
-            reply = await answer_question(pool, models, *pages[page], Question(question["question"], PAGES[page]["title"]))
+            reply = (await play(pool, graph, models, pages[page], page, [question["question"]], pause=0))[0]
             answer = reply.text if reply else "(no answer)"
         except Exception as error:
             reply, answer = None, f"(failed: {error})"
@@ -81,6 +101,41 @@ async def ask_all(pool, models, pages: dict, pause: float) -> list[dict]:
         )
         await asyncio.sleep(pause)
     return rows
+
+
+async def play(pool, graph, models, published: tuple[str, str], page: str, messages: list[str], pause: float) -> list[Reply | None]:
+    """Sends the messages one after another, as one visitor."""
+    context = Context(pool, models, *published, str(uuid.uuid4()), ask_of(page))
+    replies, history = [], []
+    try:
+        for message in messages:
+            await asyncio.sleep(pause if replies else 0)
+            reply = await answer_question(graph, context, Question(message, PAGES[page]["title"], history))
+            replies.append(reply)
+            history = [*history, Turn("visitor", message), Turn("ai", reply.text if reply else "")]
+    finally:
+        await graph.checkpointer.adelete_thread(context.conversation_id)
+    return replies
+
+
+async def converse(pool, graph, models, published: tuple[str, str], conversation: dict, pause: float) -> Confirmation | None:
+    """The summary the visitor sees at the end."""
+    last = (await play(pool, graph, models, published, conversation["page"], conversation["messages"], pause))[-1]
+    return last and last.confirmation
+
+
+async def converse_all(pool, graph, models, pages: dict, pause: float) -> int:
+    passed = 0
+    for conversation in load_conversations():
+        try:
+            request = await converse(pool, graph, models, pages[conversation["page"]], conversation, pause)
+            is_right = grade_request(conversation, request)
+        except Exception as error:
+            request, is_right = f"(failed: {error})", False
+        passed += is_right
+        print("ok  " if is_right else "FAIL", conversation["id"], "|", request)
+        await asyncio.sleep(pause)
+    return passed
 
 
 async def search_all(pool, models, page: tuple[str, str], pause: float) -> tuple[int, int]:
@@ -112,10 +167,12 @@ async def main() -> None:
     with psycopg.connect(LOCAL_DATABASE, autocommit=True) as db:
         try:
             pages = {name: publish(db, owner, PAGES.get(name, LONG_PAGE)) for name, owner in owners.items()}
-            async with create_pool(LOCAL_DATABASE) as pool:
+            async with create_pool(LOCAL_DATABASE) as pool, create_state_pool(LOCAL_DATABASE) as state_pool:
+                graph = await open_graph(state_pool)
                 for page_id, _ in pages.values():
                     await build_index(pool, models, page_id, [])
-                rows = await ask_all(pool, models, pages, pause)
+                rows = await ask_all(pool, graph, models, pages, pause)
+                requests = await converse_all(pool, graph, models, pages, pause)
                 first, found = await search_all(pool, models, pages["places"], pause / 4)
         finally:
             db.execute("delete from auth.users where id = any(%s::uuid[])", (list(owners.values()),))
@@ -124,6 +181,7 @@ async def main() -> None:
     for kind, target in TARGETS.items():
         checks = [row["code_check"] for row in rows if row["kind"] == kind]
         print(f"{kind:8} {checks.count('ok')}/{len(checks)} (needs {target})")
+    print(f"request  {requests}/{len(load_conversations())} (needs all)")
     print(f"search   {first}/{len(SEARCHES)} first, {found}/{len(SEARCHES)} among the parts the model reads")
     if is_fake:
         return

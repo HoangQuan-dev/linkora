@@ -1,3 +1,4 @@
+import { execFileSync } from 'node:child_process';
 import { expect, type BrowserContext, type Page } from '@playwright/test';
 
 const MAILPIT = 'http://127.0.0.1:54324/api/v1';
@@ -72,3 +73,32 @@ export async function publishAs(page: Page, username: string) {
   await page.getByRole('button', { name: 'Save and publish' }).click();
   await expect(page.getByText('Anyone can open your page')).toBeVisible();
 }
+
+export const isReading = (page: Page) => expect(page.getByText('is answering visitors')).toBeVisible({ timeout: 20_000 });
+export const question = (page: Page) => page.getByLabel('Your question');
+
+/** A page with one service and an Ask AI block, which asks `leadQuestions` of visitors who want to buy. */
+export async function publishWithAi(page: Page, username: string, leadQuestions: string[] = []) {
+  const email = await signUp(page);
+  let form = await openNewBlock(page, 'Service or product');
+  await form.getByLabel('Service or product name').fill('Wedding package');
+  await form.getByLabel('Price').fill('5.000.000đ');
+  await form.getByRole('button', { name: 'Save' }).click();
+  form = await openNewBlock(page, 'Ask AI');
+  await form.getByRole('button', { name: 'Add question', exact: true }).click();
+  await form.getByLabel('Question', { exact: true }).fill('How much is the wedding package?');
+  await form.getByLabel('Button text').fill('Message me');
+  await form.getByLabel('Web address, email or phone number').fill('zalo.me/0900000000');
+  for (const [index, text] of leadQuestions.entries()) {
+    await form.getByRole('button', { name: 'Add question for the visitor' }).click();
+    await form.getByRole('textbox', { name: 'Question for the visitor' }).nth(index).fill(text);
+  }
+  await form.getByRole('button', { name: 'Save' }).click();
+  await expect(page.getByText('Publish the page so the AI can start answering')).toBeVisible();
+  await publishAs(page, username);
+  await isReading(page);
+  return email;
+}
+
+/** Changes the local database directly, for what no screen can do. */
+export const runSql = (sql: string) => execFileSync('docker', ['exec', '-i', 'supabase_db_linkora', 'psql', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1'], { input: sql });
