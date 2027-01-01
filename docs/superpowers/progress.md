@@ -4,9 +4,9 @@ Cập nhật 01/01/2027. Phase 1 đến 5 đã xong. Phase 6 phần A (code ở 
 
 ## Bàn giao (đọc trước)
 
-- **Đang ở nhánh `linkora-phase-6`.** Toàn bộ phần A của Phase 6 đã commit ở local, chưa push. Việc đầu tiên là push và mở PR, khi Quan đồng ý.
+- **Đang ở nhánh `linkora-phase-6`.** Toàn bộ phần A của Phase 6 đã commit và push. Việc đầu tiên là Quan mở PR cuối.
 - **GitHub:** PR #2 đến #5 đang mở, xếp chồng theo thứ tự `linkora-phase-2` → `linkora-phase-5`, chưa merge. Merge theo thứ tự, dùng merge commit, không squash. Chưa merge #2 khi chưa có project Supabase mới. Kho đang công khai.
-- **PR cuối:** push `linkora-phase-6`, mở PR vào `linkora-phase-5`. Nội dung có sẵn ở `.superpowers/sdd/pull-requests/5-trial-release.md`.
+- **PR cuối:** `linkora-phase-6` vào `linkora-phase-5`. Nội dung có sẵn ở `.superpowers/sdd/pull-requests/5-trial-release.md`.
 - **Tài khoản GitHub:** `HoangQuan-dev`, remote dùng SSH alias `github-myproject`. `gh` đang chọn tài khoản khác, không có quyền ghi.
 - **Web và service AI ở local đang tắt.** Bật lại theo mục "Chạy lại".
 - **Không reset database local**, không commit `.env.local` và `ai/.env`, không hỏi khóa hay mật khẩu qua chat.
@@ -24,7 +24,7 @@ Cập nhật 01/01/2027. Phase 1 đến 5 đã xong. Phase 6 phần A (code ở 
 | Phase 5: tạo block bằng câu lệnh | Xong, đã review độc lập. **Chưa chạy với Gemini thật** |
 | Phase 6: phát hành thử, kèm trang admin | Phần A xong, đã review độc lập. Image Docker của service AI đã build và chạy thử được. Phần B chờ Quan đồng ý từng bước |
 
-Đã push `linkora-phase-2` đến `linkora-phase-5` ngày 01/01/2027. Chưa push `linkora-phase-6`, chưa deploy. Nhánh: `linkora-phase-1` → `linkora-phase-2` → `linkora-phase-3` → `linkora-phase-4` → `linkora-phase-5` → `linkora-phase-6`; `main` chưa đổi.
+Đã push `linkora-phase-2` đến `linkora-phase-6` ngày 01/01/2027. Chưa deploy. Nhánh: `linkora-phase-1` → `linkora-phase-2` → `linkora-phase-3` → `linkora-phase-4` → `linkora-phase-5` → `linkora-phase-6`; `main` chưa đổi.
 
 ## Kết quả kiểm tra
 
@@ -45,7 +45,7 @@ Chất lượng câu trả lời chưa được đo. Cách đo: `ai/evals/README
 
 1. Quan xem phần "Tạo bằng AI" ở local (tab Nội dung), và phần khách để lại yêu cầu nếu chưa xem.
 2. Quan điền khóa Gemini, chạy `make eval`, chấm cột `person_check`, ghi kết quả vào `ai/evals/README.md`.
-3. Xem và merge các PR #2 đến #5 trên GitHub theo thứ tự. `linkora-phase-6` đã commit, chờ push và mở PR. Chưa merge #2 khi chưa có project Supabase mới.
+3. Xem và merge các PR #2 đến #5 trên GitHub theo thứ tự. `linkora-phase-6` đã push, chờ mở PR. Chưa merge #2 khi chưa có project Supabase mới.
 4. Quan xem trang quản trị ở local (`/admin`, tài khoản demo) và đọc `/privacy`, `/terms`.
 5. Phần B theo `docs/release.md`, từng bước một, mỗi bước chờ Quan đồng ý.
 
