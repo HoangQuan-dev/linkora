@@ -1,6 +1,17 @@
 # Tiến độ Linkora
 
-Cập nhật 01/01/2027. Phase 1 đến 5 đã xong trên nhánh `linkora-phase-5`.
+Cập nhật 01/01/2027. Phase 1 đến 5 đã xong. Phase 6 phần A (code ở local) xong trên nhánh `linkora-phase-6`; phần B (đưa lên mạng) chưa được duyệt.
+
+## Bàn giao (đọc trước)
+
+- **Đang ở nhánh `linkora-phase-6`.** Toàn bộ phần A của Phase 6 đã commit ở local, chưa push. Việc đầu tiên là push và mở PR, khi Quan đồng ý.
+- **GitHub:** PR #2 đến #5 đang mở, xếp chồng theo thứ tự `linkora-phase-2` → `linkora-phase-5`, chưa merge. Merge theo thứ tự, dùng merge commit, không squash. Chưa merge #2 khi chưa có project Supabase mới. Kho đang công khai.
+- **PR cuối:** push `linkora-phase-6`, mở PR vào `linkora-phase-5`. Nội dung có sẵn ở `.superpowers/sdd/pull-requests/5-trial-release.md`.
+- **Tài khoản GitHub:** `HoangQuan-dev`, remote dùng SSH alias `github-myproject`. `gh` đang chọn tài khoản khác, không có quyền ghi.
+- **Web và service AI ở local đang tắt.** Bật lại theo mục "Chạy lại".
+- **Không reset database local**, không commit `.env.local` và `ai/.env`, không hỏi khóa hay mật khẩu qua chat.
+- **Push, deploy, merge, mua hay gửi gì ra ngoài:** chờ Quan đồng ý từng bước. Commit, tiêu đề và mô tả PR viết tiếng Anh, commit không có dòng ghi công AI.
+- **Đọc thêm:** spec `docs/superpowers/specs/2026-12-31-linkora-ai-design.md`, plan `docs/superpowers/plans/2027-01-01-linkora-phase-6.md`, các bước lên mạng `docs/release.md`. Nhật ký và quyết định chi tiết của Phase 6 ở `.superpowers/sdd/2027-01-01-linkora-phase-6/` (chỉ có trên máy này; xóa được).
 
 ## Trạng thái
 
@@ -11,19 +22,22 @@ Cập nhật 01/01/2027. Phase 1 đến 5 đã xong trên nhánh `linkora-phase-
 | Phase 3: Hỏi AI | Xong, đã review độc lập. **Chưa chạy với Gemini thật** |
 | Phase 4: khách để lại yêu cầu | Xong, đã review độc lập. **Chưa chạy với Gemini thật, chưa gửi email thật** |
 | Phase 5: tạo block bằng câu lệnh | Xong, đã review độc lập. **Chưa chạy với Gemini thật** |
-| Phase 6: phát hành thử, kèm trang admin | Có plan, chờ Quan duyệt; chưa viết code |
+| Phase 6: phát hành thử, kèm trang admin | Phần A xong, đã review độc lập. Image Docker của service AI đã build và chạy thử được. Phần B chờ Quan đồng ý từng bước |
 
-Chưa push, chưa mở PR, chưa deploy. Nhánh: `linkora-phase-1` → `linkora-phase-2` → `linkora-phase-3` → `linkora-phase-4` → `linkora-phase-5`; `main` chưa đổi.
+Đã push `linkora-phase-2` đến `linkora-phase-5` ngày 01/01/2027. Chưa push `linkora-phase-6`, chưa deploy. Nhánh: `linkora-phase-1` → `linkora-phase-2` → `linkora-phase-3` → `linkora-phase-4` → `linkora-phase-5` → `linkora-phase-6`; `main` chưa đổi.
 
 ## Kết quả kiểm tra
 
 | Kiểm tra | Kết quả |
 |---|---|
-| Unit test web | 141/141 |
-| Database (pgTAP) | 98/98 |
-| Service AI (pytest) | 280/280, dùng model giả |
-| Trình duyệt (Playwright) | 50/50, dùng model giả |
+| Unit test web | 143/143 |
+| Database (pgTAP) | 190/190, cả trên một database trống |
+| Service AI (pytest) | 293/293, dùng model giả |
+| Trình duyệt (Playwright) | 64/64, dùng model giả |
 | Lint, typecheck, build | Qua |
+| Image service AI | Build được. Chạy bằng image: `/health` 200, thiếu token 401, test Hỏi AI 6/6. Không chứa `.env`, test hay khóa |
+
+Chạy image ở local thì AI không tải được PDF, vì link file trỏ tới `127.0.0.1` (trong container là chính nó). Khi thử đã phải chuyển tiếp cổng 54321. Lên mạng không gặp lỗi này vì link dùng địa chỉ Supabase thật.
 
 Chất lượng câu trả lời chưa được đo. Cách đo: `ai/evals/README.md`. Chưa thử trên Safari và điện thoại thật.
 
@@ -31,13 +45,17 @@ Chất lượng câu trả lời chưa được đo. Cách đo: `ai/evals/README
 
 1. Quan xem phần "Tạo bằng AI" ở local (tab Nội dung), và phần khách để lại yêu cầu nếu chưa xem.
 2. Quan điền khóa Gemini, chạy `make eval`, chấm cột `person_check`, ghi kết quả vào `ai/evals/README.md`.
-3. Sửa khóa SSH rồi push và mở PR.
-4. Quan duyệt plan Phase 6 (phát hành thử, kèm trang admin): `docs/superpowers/plans/2027-01-01-linkora-phase-6.md`. Duyệt xong thì tạo nhánh `linkora-phase-6` từ `linkora-phase-5` và làm từ Task 1. Phần B (đưa lên mạng) cần Quan đồng ý từng bước.
+3. Xem và merge các PR #2 đến #5 trên GitHub theo thứ tự. `linkora-phase-6` đã commit, chờ push và mở PR. Chưa merge #2 khi chưa có project Supabase mới.
+4. Quan xem trang quản trị ở local (`/admin`, tài khoản demo) và đọc `/privacy`, `/terms`.
+5. Phần B theo `docs/release.md`, từng bước một, mỗi bước chờ Quan đồng ý.
+
+Lỗi nhỏ để lại từ review Phase 6: yêu cầu của khách vẫn có thể được lưu nếu trang bị ẩn đúng lúc khách bấm đồng ý (khoảng vài mili giây, lâu hơn khi khách mở hai tab).
 
 ## Cần Quan làm
 
 - **Khóa Gemini:** lấy tại https://aistudio.google.com/apikey, tự điền `GEMINI_API_KEY` vào `ai/.env` và đổi `AI_FAKE_MODELS=false`. Chưa có khóa thì AI chạy ở chế độ thử và tự ghi rõ điều đó trong câu trả lời.
-- **Khóa SSH:** GitHub đang từ chối `id_ed25519_myproject`, nên chưa push được.
+- **Khóa SSH:** xong 01/01/2027, dùng khóa mới `id_ed25519_myproject_new`. Khóa cũ bị quên mật khẩu.
+- **PR:** 5 bản mô tả đã soạn ở `.superpowers/sdd/pull-requests/` (không nằm trong git). Đã mở #2 đến #5 ngày 01/01/2027.
 - **Email thật (khi đưa lên mạng):** điền `SMTP_URL`, `EMAIL_FROM`, `SITE_URL` trong `ai/.env`. Ở local, email vào Mailpit: http://localhost:54324.
 
 ## Chạy lại
@@ -113,3 +131,9 @@ Phase 5 (phần đầu có trong plan):
 - Trang được xuất bản lại đúng lúc AI đang trả lời thì câu trả lời của khách có thể bị ghi vào câu hỏi kế tiếp; khách vẫn thấy trong bản tóm tắt.
 - Đổi trạng thái khi đang lọc làm yêu cầu biến khỏi danh sách, con trỏ bàn phím không quay về chỗ cũ.
 - Số viết kiểu `+84 (0)901…` được nhận nhưng link gọi có thể sai.
+
+Phase 6 (phần đầu có trong plan):
+- Kiểm mức trần AI trước khi đếm lượt của khách. Lệnh tạo bản nháp của chủ trang vẫn bị tính một lượt khi đã chạm trần.
+- Trang quản trị hỏi service AI mức trần qua `GET /v1/ceiling`, vì mức này chỉ nằm trong `ai/.env`.
+- Danh sách trang là một danh sách co giãn, không tách bảng và danh sách. Số câu hỏi AI 30 ngày lấy từ `ai_usage`.
+- Bản sao lưu chỉ gồm `auth` và `public`: không có ảnh, PDF và các bản tóm tắt khách chưa đồng ý gửi.
