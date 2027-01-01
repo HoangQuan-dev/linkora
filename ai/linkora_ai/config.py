@@ -1,4 +1,4 @@
-from pydantic import SecretStr, field_validator, model_validator
+from pydantic import Field, SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -14,6 +14,8 @@ class Settings(BaseSettings):
     # Runs without a key, for tests and for looking at the interface
     ai_fake_models: bool = False
     answer_timeout_seconds: float = 20
+    # Tokens in and out, for all pages together, since midnight in Vietnam
+    ai_daily_tokens: int = Field(default=2_000_000, gt=0)
     # Emails about new requests; without a server none are sent
     smtp_url: SecretStr | None = None
     email_from: str = ""

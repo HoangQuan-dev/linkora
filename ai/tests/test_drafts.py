@@ -231,54 +231,59 @@ TEXT = BlockDrafts(blocks=[DraftBlock(type="text", body="Chào")])
 
 async def test_a_reply_that_does_not_fit_is_asked_once_more():
     models = Scripted(ValueError("title is too long"), TEXT)
-    result = await draft_blocks(models, "viết lời chào")
+    result = await draft_blocks(models, "viết lời chào", Usage())
     assert result == {"blocks": [{"type": "text", "content": {"title": "", "body": "Chào"}, "isTrimmed": False}], "refused": "none"}
     assert models.problems == [None, "title is too long"]
 
     models = Scripted(ValueError("a"), ValueError("b"), TEXT)
     with pytest.raises(ValueError):
-        await draft_blocks(models, "viết lời chào")
+        await draft_blocks(models, "viết lời chào", Usage())
     assert len(models.problems) == 2
 
 
 async def test_no_blocks_always_have_a_reason():
-    assert await draft_blocks(Scripted(BlockDrafts(blocks=[])), "?") == {"blocks": [], "refused": "unclear"}
-    assert await draft_blocks(Scripted(BlockDrafts(blocks=[], refused="picture")), "thêm ảnh") == {"blocks": [], "refused": "picture"}
+    assert await draft_blocks(Scripted(BlockDrafts(blocks=[])), "?", Usage()) == {"blocks": [], "refused": "unclear"}
+    assert await draft_blocks(Scripted(BlockDrafts(blocks=[], refused="picture")), "thêm ảnh", Usage()) == {
+        "blocks": [],
+        "refused": "picture",
+    }
 
 
 async def test_the_test_models_draft_a_price_list():
-    result = await draft_blocks(FakeModels(), "Thêm bảng giá 3 gói: 2 triệu, 5 triệu và 9 triệu")
+    result = await draft_blocks(FakeModels(), "Thêm bảng giá 3 gói: 2 triệu, 5 triệu và 9 triệu", Usage())
     assert [(b["type"], b["content"]["title"], b["content"]["price"]) for b in result["blocks"]] == [
         ("service", "Gói 1", "2 triệu"),
         ("service", "Gói 2", "5 triệu"),
         ("service", "Gói 3", "9 triệu"),
     ]
-    result = await draft_blocks(FakeModels(), "Thêm bảng giá 3 gói chụp ảnh")
+    result = await draft_blocks(FakeModels(), "Thêm bảng giá 3 gói chụp ảnh", Usage())
     assert [b["content"]["price"] for b in result["blocks"]] == ["", "", ""]
 
 
-async def test_the_endpoint(client, app, caplog):  # noqa: F811
+async def test_the_endpoint(client, app, page, caplog):  # noqa: F811
     caplog.set_level(logging.DEBUG)
-    response = await client.post("/v1/blocks/draft", json={"command": " viết đoạn chào bí-mật "})
+    response = await client.post("/v1/blocks/draft", json={"pageId": page.id, "command": " viết đoạn chào bí-mật "})
     assert response.status_code == 200
     assert response.json()["blocks"][0]["content"]["body"] == "viết đoạn chào bí-mật"
     assert "bí-mật" not in caplog.text
-    assert (await client.post("/v1/blocks/draft", json={"command": "x"}, headers={"Authorization": "Bearer wrong"})).status_code == 401
-    assert (await client.post("/v1/blocks/draft", json={"command": "  "})).status_code == 422
-    assert (await client.post("/v1/blocks/draft", json={"command": "x" * 1001})).status_code == 422
+    assert (
+        await client.post("/v1/blocks/draft", json={"pageId": page.id, "command": "x"}, headers={"Authorization": "Bearer wrong"})
+    ).status_code == 401
+    assert (await client.post("/v1/blocks/draft", json={"pageId": page.id, "command": "  "})).status_code == 422
+    assert (await client.post("/v1/blocks/draft", json={"pageId": page.id, "command": "x" * 1001})).status_code == 422
 
     app.state.models = Scripted(ValueError("bí-mật"), ValueError("bí-mật"))
-    assert (await client.post("/v1/blocks/draft", json={"command": "bí-mật"})).status_code == 502
+    assert (await client.post("/v1/blocks/draft", json={"pageId": page.id, "command": "bí-mật"})).status_code == 502
     app.state.models = Scripted(RuntimeError("bí-mật"))
-    assert (await client.post("/v1/blocks/draft", json={"command": "bí-mật"})).status_code == 502
+    assert (await client.post("/v1/blocks/draft", json={"pageId": page.id, "command": "bí-mật"})).status_code == 502
     assert "bí-mật" not in caplog.text
 
 
-async def test_a_model_that_hangs(client, app, monkeypatch):  # noqa: F811
+async def test_a_model_that_hangs(client, app, page, monkeypatch):  # noqa: F811
     class Hanging(FakeModels):
         async def draft(self, command, problem, usage):
             await asyncio.sleep(60)
 
     app.state.models = Hanging()
     monkeypatch.setattr("linkora_ai.main.DRAFT_SECONDS", 0.05)
-    assert (await client.post("/v1/blocks/draft", json={"command": "x"})).status_code == 504
+    assert (await client.post("/v1/blocks/draft", json={"pageId": page.id, "command": "x"})).status_code == 504

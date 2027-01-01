@@ -10,9 +10,11 @@ from dataclasses import asdict, dataclass
 from langgraph.graph.state import CompiledStateGraph
 from psycopg_pool import AsyncConnectionPool
 
+from .db import TODAY
 from .graph import Confirmation, Context, Reply, answer_question, decide, waiting_confirmation
 from .lead_store import find_sent
 from .models import Models, Question, Turn
+from .usage import add_usage, is_over_ceiling
 
 log = logging.getLogger(__name__)
 
@@ -24,7 +26,6 @@ CONVERSATION_HOURS = 24
 # Longer than one answer may take; only matters when the service stopped halfway
 BUSY_SECONDS = 60
 
-TODAY = "(now() at time zone 'Asia/Ho_Chi_Minh')::date"
 CURRENT_CONVERSATION = f"""select id from conversations where page_id = %s and visitor_id = %s
     and updated_at > now() - interval '{CONVERSATION_HOURS} hours' order by updated_at desc limit 1"""
 
@@ -188,6 +189,8 @@ class Service:
     pool: AsyncConnectionPool
     graph: CompiledStateGraph
     models: Models
+    # Tokens for all pages together
+    daily_tokens: int
 
 
 @dataclass(frozen=True)
@@ -230,6 +233,8 @@ async def _respond(service: Service, message: Message) -> str:
     page = await find_page(pool, message.username)
     if page is None or not page.is_ready:
         return _event("error", reason="unavailable")
+    if await is_over_ceiling(pool, service.daily_tokens):
+        return _event("error", reason="limit_page")
     conversation_id, limit = await _accept_message(pool, page.id, message.visitor_id)
     if limit:
         return _event("error", reason=limit)
@@ -238,7 +243,10 @@ async def _respond(service: Service, message: Message) -> str:
         earlier = await read_messages(pool, page.id, conversation_id)
         history = [Turn(item["role"], item["text"]) for item in earlier[-HISTORY_MESSAGES:]]
         question = Question(message.text, page.title, history)
-        reply = await answer_question(service.graph, context, question, message.start_lead)
+        try:
+            reply = await answer_question(service.graph, context, question, message.start_lead)
+        finally:
+            await add_usage(pool, page.id, "chat", question.usage)
         if reply is None or not await _store(context, question, reply):
             return _event("error", reason="unavailable")
     return _event("answer", kind=reply.kind, text=reply.text, sources=sources_of(reply), confirmation=_as_dict(reply.confirmation))

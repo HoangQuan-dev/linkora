@@ -2,6 +2,9 @@ from psycopg import AsyncConnection
 from psycopg.rows import dict_row
 from psycopg_pool import AsyncConnectionPool
 
+# The days of limits and counts begin at midnight in Vietnam
+TODAY = "(now() at time zone 'Asia/Ho_Chi_Minh')::date"
+
 
 async def _use_ai_role(connection: AsyncConnection) -> None:
     # Whatever account connects, the service only gets the rights of this role.

@@ -332,7 +332,7 @@ async def test_a_failed_message_leaves_the_summary_as_it_was(app, customer, page
     else:
         with pytest.raises(TimeoutError):
             async with asyncio.timeout(0.3):
-                service = Service(app.state.pool, app.state.graph, app.state.models)
+                service = Service(app.state.pool, app.state.graph, app.state.models, app.state.daily_tokens)
                 await _respond(service, Message(page.username, customer.id, "Gói cưới giá bao nhiêu?", False, False))
     app.state.models = models
     assert (await customer.history())["confirmation"]["id"] == confirmation
@@ -376,7 +376,7 @@ async def test_only_the_visible_part_of_the_conversation_is_shared(client, custo
 async def test_closing_the_page_does_not_break_off_an_answer(app, customer, page):
     confirmation = await customer.reach_summary()
     app.state.models = Interrupted("details")
-    service = Service(app.state.pool, app.state.graph, app.state.models)
+    service = Service(app.state.pool, app.state.graph, app.state.models, app.state.daily_tokens)
 
     async def read():
         async for _ in chat(service, Message(page.username, customer.id, "đổi sang ngày 25", False, False), 20):

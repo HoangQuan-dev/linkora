@@ -47,9 +47,8 @@ def to_content(block: DraftBlock, command: str) -> dict:
     return {"type": block.type, "content": content, "isTrimmed": is_trimmed}
 
 
-async def draft_blocks(models: Models, command: str) -> dict:
+async def draft_blocks(models: Models, command: str, usage: Usage) -> dict:
     """Raises ValueError when the second reply of the model does not fit either."""
-    usage = Usage()
     try:
         drafts = await _ask_twice(models, command, usage)
     finally:
