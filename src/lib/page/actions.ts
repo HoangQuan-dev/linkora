@@ -2,12 +2,12 @@
 
 import { z } from 'zod';
 import type { Json } from '@/lib/supabase/database.types';
-import { createServerSupabase } from '@/lib/supabase/server';
+import { createServerSupabase, type ServerSupabase } from '@/lib/supabase/server';
+import { learnPage } from './knowledge';
 import { emptyDraft, LIMITS, pageDraftSchema, type PageDraft } from './schema';
 import type { ActionError, ActionResult, OwnerPage, PageStats, StatsDays } from './types';
 import { parseUsername } from './username';
 
-type Supabase = Awaited<ReturnType<typeof createServerSupabase>>;
 type Owner = { id: string; email?: string };
 
 const pageIdSchema = z.uuid();
@@ -31,7 +31,7 @@ function databaseError(error: { code?: string; message: string }) {
   return fail('unavailable');
 }
 
-async function asOwner<T>(run: (supabase: Supabase, owner: Owner) => Promise<ActionResult<T>>): Promise<ActionResult<T>> {
+async function asOwner<T>(run: (supabase: ServerSupabase, owner: Owner) => Promise<ActionResult<T>>): Promise<ActionResult<T>> {
   const supabase = await createServerSupabase();
   const { data, error } = await supabase.auth.getUser();
   if (data.user) return run(supabase, data.user);
@@ -140,7 +140,9 @@ export async function publishPage(pageId: string, expectedRevision: number): Pro
   if (!pageIdSchema.safeParse(pageId).success || !revisionSchema.safeParse(expectedRevision).success) return fail('invalid');
   return asOwner(async (supabase) => {
     const { data, error } = await supabase.rpc('publish_page', { p_page_id: pageId, p_expected_revision: expectedRevision });
-    return error ? databaseError(error) : { ok: true, data: { version: data } };
+    if (error) return databaseError(error);
+    await learnPage(pageId);
+    return { ok: true, data: { version: data } };
   });
 }
 

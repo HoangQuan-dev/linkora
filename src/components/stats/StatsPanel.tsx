@@ -76,17 +76,19 @@ function StatsReport({ stats }: { stats: PageStats }) {
   const rate = clickRate(stats.views, stats.clicks);
   const links = topLinks(stats, draft);
   const nameOf = useBlockName();
+  const hasAi = stats.chats > 0 || draft.blocks.some((block) => block.type === 'ai');
   const totals = [
     { label: t('views'), value: format.number(stats.views) },
     { label: t('clicks'), value: format.number(stats.clicks) },
     { label: t('rate'), value: rate === null ? '–' : format.number(rate, { maximumFractionDigits: 1 }) },
+    ...(hasAi ? [{ label: t('chats'), value: format.number(stats.chats) }] : []),
   ];
 
   return (
     <>
-      <dl className="grid grid-cols-3 divide-x divide-line rounded-xl border border-line bg-surface">
+      <dl className={cn('grid gap-px overflow-hidden rounded-xl border border-line bg-line', hasAi ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3')}>
         {totals.map(({ label, value }) => (
-          <div key={label} className="flex flex-col justify-between gap-1 px-4 py-4">
+          <div key={label} className="flex flex-col justify-between gap-1 bg-surface px-4 py-4">
             <dt className="text-sm text-muted">{label}</dt>
             <dd className="text-2xl font-bold">{value}</dd>
           </div>

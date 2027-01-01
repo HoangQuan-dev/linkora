@@ -244,6 +244,61 @@ function CustomFields({ content, update, errorAt, onBusy }: FieldsProps<BlockCon
   );
 }
 
+function AiFields({ content, update, errorAt }: FieldsProps<BlockContent['ai']>) {
+  const t = useTranslations('blocks');
+  return (
+    <>
+      <TextField label={t('heading')} placeholder={t('aiTitlePlaceholder')} value={content.title} maxLength={BLOCK_LIMITS.title} onChange={(event) => update(() => ({ title: event.target.value }))} />
+      <TextArea
+        label={t('greeting')}
+        rows={2}
+        value={content.greeting}
+        maxLength={BLOCK_LIMITS.greeting}
+        error={errorAt('greeting')}
+        onChange={(event) => update(() => ({ greeting: event.target.value }))}
+      />
+      <ListHeading title={t('suggestions')} hint={t('suggestionsHint')} />
+      <ItemList
+        items={content.suggestions}
+        name={t('question')}
+        max={BLOCK_LIMITS.suggestions}
+        newItem={{ question: '' }}
+        onChange={(change) => update(({ suggestions }) => ({ suggestions: change(suggestions) }))}
+      >
+        {(item, index, set) => (
+          <TextField
+            label={t('question')}
+            value={item.question}
+            maxLength={BLOCK_LIMITS.question}
+            error={errorAt(`suggestions.${index}.question`)}
+            onChange={(event) => set({ question: event.target.value })}
+          />
+        )}
+      </ItemList>
+      <ListHeading title={t('contacts')} hint={t('contactsHint')} />
+      <ItemList
+        items={content.contacts}
+        name={t('contact')}
+        min={1}
+        max={BLOCK_LIMITS.contacts}
+        newItem={{ label: '', url: '' }}
+        onChange={(change) => update(({ contacts }) => ({ contacts: change(contacts) }))}
+      >
+        {(contact, index, set) => <ButtonFields button={contact} path={`contacts.${index}`} errorAt={errorAt} onChange={set} />}
+      </ItemList>
+    </>
+  );
+}
+
+function ListHeading({ title, hint }: { title: string; hint: string }) {
+  return (
+    <div className="pt-2">
+      <h3 className="font-semibold">{title}</h3>
+      <p className="text-sm text-muted">{hint}</p>
+    </div>
+  );
+}
+
 export const BLOCK_FIELDS: { [Type in BlockType]: ComponentType<FieldsProps<BlockContent[Type]>> } = {
   link: LinkFields,
   social: SocialFields,
@@ -252,4 +307,5 @@ export const BLOCK_FIELDS: { [Type in BlockType]: ComponentType<FieldsProps<Bloc
   service: ServiceFields,
   faq: FaqFields,
   custom: CustomFields,
+  ai: AiFields,
 };

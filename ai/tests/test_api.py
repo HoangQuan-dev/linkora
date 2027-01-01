@@ -1,0 +1,157 @@
+import asyncio
+import json
+import uuid
+
+import httpx
+import pytest
+from conftest import DATABASE_URL, SERVICE, service, snapshot
+
+from linkora_ai.config import Settings
+from linkora_ai.main import create_app
+
+TOKEN = "test-token-for-the-local-service"
+TURNS = "select coalesce(sum(turns), 0) from chat_usage where page_id = %(page)s"
+CHATS = "select count(*) from events where page_id = %(page)s and type = 'chat'"
+MESSAGES = "select count(*) from messages m join conversations c on c.id = m.conversation_id where c.page_id = %(page)s"
+
+
+def settings(**overrides):
+    return Settings(_env_file=None, database_url=DATABASE_URL, ai_service_token=TOKEN, ai_fake_models=True, **overrides)
+
+
+@pytest.fixture
+async def app(pool, models):
+    app = create_app(settings())
+    app.state.pool, app.state.models = pool, models
+    return app
+
+
+@pytest.fixture
+async def client(app):
+    transport = httpx.ASGITransport(app)
+    async with httpx.AsyncClient(transport=transport, base_url="http://ai", headers={"Authorization": f"Bearer {TOKEN}"}) as client:
+        yield client
+
+
+@pytest.fixture
+async def ready(client, page):
+    page.publish()
+    assert (await client.post("/v1/index", json={"pageId": page.id, "files": []})).status_code == 200
+    return page
+
+
+async def say(client, page, message="Gói cưới giá bao nhiêu?", visitor=None, is_owner=False):
+    body = {"username": page.username, "visitorId": visitor or str(uuid.uuid4()), "message": message, "isOwner": is_owner}
+    response = await client.post("/v1/chat", json=body)
+    assert response.status_code == 200, response.text
+    events = [part.split("\n") for part in response.text.strip().split("\n\n")]
+    return [(name.removeprefix("event: "), json.loads(data.removeprefix("data: "))) for name, data in events]
+
+
+async def test_only_the_website_may_ask(app, page):
+    async with httpx.AsyncClient(transport=httpx.ASGITransport(app), base_url="http://ai") as stranger:
+        assert (await stranger.post("/v1/index", json={"pageId": page.id, "files": []})).status_code == 401
+        assert (await stranger.post("/v1/chat", json={}, headers={"Authorization": "Bearer wrong"})).status_code == 401
+        assert (await stranger.get("/health")).status_code == 200
+
+
+async def test_a_visitor_gets_an_answer_and_finds_it_again(client, ready):
+    visitor = str(uuid.uuid4())
+    status, (name, answer) = await say(client, ready, visitor=visitor)
+    assert status[0] == "status" and name == "answer"
+    assert answer["kind"] == "answer" and "5.000.000đ" in answer["text"]
+    assert answer["sources"][0]["blockId"] == SERVICE
+    params = {"username": ready.username.upper(), "visitorId": visitor}
+    history = (await client.get("/v1/chat", params=params)).json()
+    assert history["available"] and [message["role"] for message in history["messages"]] == ["visitor", "ai"]
+    assert history["messages"][1]["sources"] == answer["sources"]
+    stranger = (await client.get("/v1/chat", params={**params, "visitorId": str(uuid.uuid4())})).json()
+    assert stranger == {"available": True, "messages": []}
+
+
+async def test_a_conversation_is_counted_once_and_never_for_the_owner(client, ready):
+    visitor = str(uuid.uuid4())
+    await say(client, ready, visitor=visitor)
+    await say(client, ready, visitor=visitor)
+    await say(client, ready, is_owner=True)
+    assert ready.value(CHATS) == 1
+
+
+async def test_the_new_price_is_used_as_soon_as_the_page_is_published(client, ready):
+    ready.publish(snapshot(service("6.000.000đ")))
+    assert (await say(client, ready))[-1] == ("error", {"reason": "unavailable"})
+    await client.post("/v1/index", json={"pageId": ready.id, "files": []})
+    text = (await say(client, ready))[-1][1]["text"]
+    assert "6.000.000đ" in text and "5.000.000đ" not in text
+
+
+async def test_earlier_answers_are_not_shown_again_after_publishing(client, ready):
+    visitor = str(uuid.uuid4())
+    await say(client, ready, visitor=visitor)
+    ready.publish(snapshot(service("6.000.000đ")))
+    await client.post("/v1/index", json={"pageId": ready.id, "files": []})
+    history = (await client.get("/v1/chat", params={"username": ready.username, "visitorId": visitor})).json()
+    assert history == {"available": True, "messages": []}
+
+
+async def test_a_page_that_changes_during_an_answer_does_not_show_the_old_one(app, client, ready, models):
+    class SlowModels(type(models)):
+        async def answer(self, *args):
+            draft = await super().answer(*args)
+            ready.publish(snapshot(service("6.000.000đ")))
+            return draft
+
+    app.state.models = SlowModels()
+    assert (await say(client, ready))[-1] == ("error", {"reason": "unavailable"})
+
+
+async def test_a_visitor_has_20_messages_a_day_even_at_the_same_moment(client, ready):
+    visitor = str(uuid.uuid4())
+    replies = await asyncio.gather(*(say(client, ready, visitor=visitor) for _ in range(23)))
+    names = [reply[-1] for reply in replies]
+    assert sum(name == "answer" for name, _ in names) == 20
+    assert names.count(("error", {"reason": "limit_visitor"})) == 3
+    assert (await say(client, ready))[-1][0] == "answer"
+
+
+async def test_a_page_has_200_messages_a_day(client, ready):
+    ready.db.execute(
+        """insert into chat_usage (page_id, day, visitor_id, turns)
+        values (%s, (now() at time zone 'Asia/Ho_Chi_Minh')::date, gen_random_uuid(), 199)""",
+        (ready.id,),
+    )
+    assert (await say(client, ready))[-1][0] == "answer"
+    assert (await say(client, ready))[-1] == ("error", {"reason": "limit_page"})
+    assert ready.value(TURNS) == 200
+
+
+async def test_a_slow_or_broken_model_is_reported_and_nothing_is_stored(pool, models, ready):
+    class SlowModels(type(models)):
+        async def route(self, question):
+            await asyncio.sleep(5)
+
+    class BrokenModels(type(models)):
+        async def route(self, question):
+            raise RuntimeError("no connection")
+
+    for broken, reason in [(SlowModels(), "timeout"), (BrokenModels(), "failed")]:
+        app = create_app(settings(answer_timeout_seconds=0.1))
+        app.state.pool, app.state.models = pool, broken
+        headers = {"Authorization": f"Bearer {TOKEN}"}
+        async with httpx.AsyncClient(transport=httpx.ASGITransport(app), base_url="http://ai", headers=headers) as client:
+            assert (await say(client, ready))[-1] == ("error", {"reason": reason})
+    assert ready.value(MESSAGES) == 0
+
+
+@pytest.mark.parametrize("message", ["", "   ", "a" * 1001])
+async def test_refuses_empty_and_long_messages(client, ready, message):
+    body = {"username": ready.username, "visitorId": str(uuid.uuid4()), "message": message, "isOwner": False}
+    assert (await client.post("/v1/chat", json=body)).status_code == 422
+
+
+async def test_unknown_pages_and_pages_without_ai_are_unavailable(client, page):
+    page.publish(snapshot(ai=False))
+    await client.post("/v1/index", json={"pageId": page.id, "files": []})
+    assert (await say(client, page))[-1] == ("error", {"reason": "unavailable"})
+    params = {"username": "nobody-here", "visitorId": str(uuid.uuid4())}
+    assert (await client.get("/v1/chat", params=params)).json() == {"available": False, "messages": []}

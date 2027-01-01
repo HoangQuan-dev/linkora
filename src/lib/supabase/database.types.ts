@@ -43,6 +43,46 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"chat_usage": {
+                  Row: {
+                    "day": string,"page_id": string,"turns": number,"visitor_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "day": string,"page_id": string,"turns": number,"visitor_id": string
+                  }
+                  Update: {
+                    "day"?: string,"page_id"?: string,"turns"?: number,"visitor_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "chat_usage_page_id_fkey"
+      columns: ["page_id"]
+isOneToOne: false
+      referencedRelation: "pages"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"conversations": {
+                  Row: {
+                    "created_at": string,"id": string,"page_id": string,"updated_at": string,"visitor_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"page_id": string,"updated_at"?: string,"visitor_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"page_id"?: string,"updated_at"?: string,"visitor_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "conversations_page_id_fkey"
+      columns: ["page_id"]
+isOneToOne: false
+      referencedRelation: "pages"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"events": {
                   Row: {
                     "block_id": string | null,"created_at": string,"id": number,"page_id": string,"type": string
@@ -60,6 +100,98 @@ isOneToOne: false
       columns: ["page_id"]
 isOneToOne: false
       referencedRelation: "pages"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"knowledge_chunks": {
+                  Row: {
+                    "block_id": string | null,"content": string,"embedding": string | null,"file_id": string | null,"id": number,"page_id": string,"page_number": number | null,"source_title": string,"words": unknown
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "block_id"?: string | null,"content": string,"embedding"?: string | null,"file_id"?: string | null,"id"?: never,"page_id": string,"page_number"?: number | null,"source_title": string,"words": unknown
+                  }
+                  Update: {
+                    "block_id"?: string | null,"content"?: string,"embedding"?: string | null,"file_id"?: string | null,"id"?: never,"page_id"?: string,"page_number"?: number | null,"source_title"?: string,"words"?: unknown
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "knowledge_chunks_file_id_fkey"
+      columns: ["file_id"]
+isOneToOne: false
+      referencedRelation: "knowledge_files"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "knowledge_chunks_page_id_fkey"
+      columns: ["page_id"]
+isOneToOne: false
+      referencedRelation: "pages"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"knowledge_files": {
+                  Row: {
+                    "created_at": string,"error": string | null,"id": string,"name": string,"page_id": string,"path": string,"slot": number,"status": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"error"?: string | null,"id"?: string,"name": string,"page_id": string,"path": string,"slot": number,"status"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"error"?: string | null,"id"?: string,"name"?: string,"page_id"?: string,"path"?: string,"slot"?: number,"status"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "knowledge_files_page_id_fkey"
+      columns: ["page_id"]
+isOneToOne: false
+      referencedRelation: "pages"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"knowledge_indexes": {
+                  Row: {
+                    "page_id": string,"run_id": string,"status": string,"updated_at": string,"version_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "page_id": string,"run_id": string,"status": string,"updated_at"?: string,"version_id": string
+                  }
+                  Update: {
+                    "page_id"?: string,"run_id"?: string,"status"?: string,"updated_at"?: string,"version_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "knowledge_indexes_page_id_fkey"
+      columns: ["page_id"]
+isOneToOne: true
+      referencedRelation: "pages"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "knowledge_indexes_version_id_fkey"
+      columns: ["version_id"]
+isOneToOne: false
+      referencedRelation: "page_versions"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"messages": {
+                  Row: {
+                    "content": string,"conversation_id": string,"created_at": string,"id": number,"input_tokens": number | null,"kind": string | null,"model": string | null,"output_tokens": number | null,"role": string,"sources": NonNullable<Json>
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "content": string,"conversation_id": string,"created_at"?: string,"id"?: never,"input_tokens"?: number | null,"kind"?: string | null,"model"?: string | null,"output_tokens"?: number | null,"role": string,"sources"?: NonNullable<Json>
+                  }
+                  Update: {
+                    "content"?: string,"conversation_id"?: string,"created_at"?: string,"id"?: never,"input_tokens"?: number | null,"kind"?: string | null,"model"?: string | null,"output_tokens"?: number | null,"role"?: string,"sources"?: NonNullable<Json>
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "messages_conversation_id_fkey"
+      columns: ["conversation_id"]
+isOneToOne: false
+      referencedRelation: "conversations"
       referencedColumns: ["id"]
     }
                   ]
@@ -129,7 +261,10 @@ isOneToOne: true
             [_ in never]: never
           }
           Functions: {
-            "get_page_stats":
+            "delete_old_chats":
+{ Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"get_page_stats":
 { Args: { "p_days": number,"p_page_id": string,"p_timezone": string }; Returns: Json
                            },
 "get_published_page":

@@ -1,12 +1,12 @@
 'use client';
 
-import { ImagePlus, LoaderCircle } from 'lucide-react';
+import { ImagePlus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
-import { Button, buttonClass } from '@/components/ui/Button';
+import { Button } from '@/components/ui/Button';
+import { FileButton } from '@/components/ui/FileButton';
 import { Notice } from '@/components/ui/Notice';
 import { ImageError, uploadImage } from '@/lib/images';
-import { cn } from '@/lib/utils';
 
 type UploadButtonProps = {
   label: string;
@@ -39,25 +39,9 @@ export function UploadButton({ label, max = 1, onUploaded, onBusy }: UploadButto
     report(false);
   }
 
-  const Icon = busy ? LoaderCircle : ImagePlus;
   return (
     <div className="space-y-2">
-      <label className={buttonClass('secondary', cn('has-focus-visible:outline-3 has-focus-visible:outline-link', busy ? 'opacity-60' : 'cursor-pointer'))}>
-        <Icon className={cn('size-5', busy && 'animate-spin')} aria-hidden />
-        {busy ? t('uploading') : label}
-        <input
-          type="file"
-          accept="image/*"
-          multiple={max > 1}
-          disabled={busy}
-          className="sr-only"
-          onChange={(event) => {
-            const files = [...(event.target.files ?? [])];
-            event.target.value = '';
-            if (files.length) void upload(files);
-          }}
-        />
-      </label>
+      <FileButton icon={ImagePlus} label={busy ? t('uploading') : label} accept="image/*" multiple={max > 1} busy={busy} onFiles={upload} />
       {errors.map((error) => (
         <Notice key={error} tone="bad">
           {error}

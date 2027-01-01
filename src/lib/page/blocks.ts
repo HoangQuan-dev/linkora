@@ -15,13 +15,16 @@ export const BLOCK_LIMITS = {
   images: 12,
   faqItems: 20,
   customButtons: 2,
+  greeting: 300,
+  suggestions: 4,
+  contacts: 3,
 } as const;
 
 const required = (max: number) => z.string().trim().min(1).max(max);
 const optional = (max: number) => z.string().max(max);
 const url = z.string().max(BLOCK_LIMITS.url).refine((value) => normalizeUrl(value) === value);
 const imageUrl = z.url({ protocol: /^https?$/ }).max(BLOCK_LIMITS.url);
-const optionalImageUrl = z.union([z.literal(''), imageUrl]);
+export const optionalImageUrl = z.union([z.literal(''), imageUrl]);
 const button = z.object({ label: required(BLOCK_LIMITS.buttonLabel), url });
 
 /** One schema per block type. The editor, the server and the AI service all follow these. */
@@ -57,6 +60,13 @@ export const contentSchemas = {
       buttons: z.array(button).max(BLOCK_LIMITS.customButtons),
     })
     .refine(({ title, imageUrl, body, buttons }) => (title + imageUrl + body).trim() !== '' || buttons.length > 0),
+  ai: z.object({
+    title: optional(BLOCK_LIMITS.title),
+    greeting: required(BLOCK_LIMITS.greeting),
+    suggestions: z.array(z.object({ question: required(BLOCK_LIMITS.question) })).max(BLOCK_LIMITS.suggestions),
+    /** Shown whenever the AI cannot help, so there is always one. */
+    contacts: z.array(button).min(1).max(BLOCK_LIMITS.contacts),
+  }),
 };
 
 export type BlockType = keyof typeof contentSchemas;
@@ -74,6 +84,7 @@ export const blockSchema = z.discriminatedUnion('type', [
   block('service'),
   block('faq'),
   block('custom'),
+  block('ai'),
 ]);
 export type BlockData = z.infer<typeof blockSchema>;
 
@@ -86,6 +97,7 @@ export const EMPTY_CONTENT: BlockContent = {
   service: { title: '', description: '', imageUrl: '', price: '', button: null },
   faq: { items: [{ question: '', answer: '' }] },
   custom: { title: '', imageUrl: '', imageAlt: '', body: '', buttons: [] },
+  ai: { title: '', greeting: '', suggestions: [], contacts: [{ label: '', url: '' }] },
 };
 
 /** Trims every text and completes every address, so "facebook.com/lan" is accepted. */
@@ -94,23 +106,4 @@ export function tidyContent<Content>(content: Content): Content {
     if (typeof value !== 'string') return value;
     return key === 'url' ? (normalizeUrl(value) ?? value.trim()) : value.trim();
   });
-}
-
-/** The first words a person would recognise the block by; empty when it has none. */
-export function blockTitle({ type, content }: BlockData): string {
-  switch (type) {
-    case 'link':
-    case 'service':
-      return content.title;
-    case 'text':
-      return content.title || content.body;
-    case 'custom':
-      return content.title || content.body || content.buttons[0]?.label || content.imageAlt;
-    case 'image':
-      return content.images[0].alt;
-    case 'faq':
-      return content.items[0].question;
-    case 'social':
-      return '';
-  }
 }

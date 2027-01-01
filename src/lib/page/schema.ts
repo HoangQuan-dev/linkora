@@ -1,11 +1,11 @@
 import { z } from 'zod';
-import { blockSchema } from './blocks';
+import { blockSchema, optionalImageUrl } from './blocks';
 import { GRADIENT_DIRECTIONS, THEME_PRESETS } from './themes';
 
 export const MAX_BLOCKS = 50;
-export const LIMITS = { title: 80, bio: 500, url: 2048 } as const;
+export const LIMITS = { title: 80, bio: 500 } as const;
 
-const color = z.string().regex(/^#[0-9a-f]{6}$/i);
+const color = z.string().regex(/^#[0-9a-fA-F]{6}$/);
 
 const themeSchema = z.object({
   primaryColor: color,
@@ -18,12 +18,13 @@ const themeSchema = z.object({
 export const pageDraftSchema = z.object({
   title: z.string().trim().min(1).max(LIMITS.title),
   bio: z.string().max(LIMITS.bio),
-  avatarUrl: z.union([z.literal(''), z.url({ protocol: /^https?$/ }).max(LIMITS.url)]),
+  avatarUrl: optionalImageUrl,
   theme: themeSchema,
   blocks: z
     .array(blockSchema)
     .max(MAX_BLOCKS)
-    .refine((blocks) => new Set(blocks.map((block) => block.id)).size === blocks.length),
+    .refine((blocks) => new Set(blocks.map((block) => block.id)).size === blocks.length)
+    .refine((blocks) => blocks.filter((block) => block.type === 'ai').length <= 1),
 });
 
 export const publishedPageSchema = z.object({

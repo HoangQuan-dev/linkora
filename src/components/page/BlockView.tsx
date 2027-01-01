@@ -1,15 +1,19 @@
+import dynamic from 'next/dynamic';
 import { ChevronDown } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import type { ComponentProps, CSSProperties, ReactNode } from 'react';
 import { getDisplayUrl, getIconForUrl } from '@/lib/links';
 import type { BlockContent, BlockData } from '@/lib/page/blocks';
 import type { Theme } from '@/lib/page/schema';
-import { readableOn } from '@/lib/page/themes';
+import { accentStyle, ActionButton, Card, PageLink } from './block-parts';
+
+// Most pages have no AI block, so they do not load its code
+const AiChat = dynamic(() => import('./AiChat').then((module) => module.AiChat));
 import { LinkIcon } from './LinkIcon';
 
 type ViewProps<Content> = { content: Content; theme: Theme };
 
-export function BlockView({ block, theme }: { block: BlockData; theme: Theme }) {
+/** `username` is set on the public page only; without it the AI chat is a picture of itself. */
+export function BlockView({ block, theme, username }: { block: BlockData; theme: Theme; username?: string }) {
   switch (block.type) {
     case 'link':
       return <LinkView content={block.content} theme={theme} />;
@@ -25,41 +29,15 @@ export function BlockView({ block, theme }: { block: BlockData; theme: Theme }) 
       return <FaqView content={block.content} theme={theme} />;
     case 'custom':
       return <CustomView content={block.content} theme={theme} />;
+    case 'ai':
+      return <AiChat content={block.content} theme={theme} username={username} />;
   }
-}
-
-const accentStyle = ({ primaryColor }: Theme): CSSProperties => ({ backgroundColor: primaryColor, color: readableOn(primaryColor, '#ffffff') });
-
-/** Websites open in a new tab; email and phone links hand over to their app. */
-function PageLink({ href, ...props }: ComponentProps<'a'> & { href: string }) {
-  const newTab = href.startsWith('http') && { target: '_blank', rel: 'noopener noreferrer' };
-  return <a href={href} {...newTab} {...props} />;
-}
-
-function Card({ theme, children }: { theme: Theme; children: ReactNode }) {
-  return (
-    <div className="overflow-hidden rounded-xl" style={{ backgroundColor: theme.cardColor, color: readableOn(theme.cardColor, theme.textColor) }}>
-      {children}
-    </div>
-  );
 }
 
 // Pictures can come from any address, so next/image cannot optimize them
 function Picture({ src, alt, className }: { src: string; alt: string; className: string }) {
   // eslint-disable-next-line @next/next/no-img-element
   return <img src={src} alt={alt} loading="lazy" className={className} />;
-}
-
-function ActionButton({ label, url, theme }: { label: string; url: string; theme: Theme }) {
-  return (
-    <PageLink
-      href={url}
-      className="flex min-h-12 items-center justify-center rounded-lg px-4 py-2 text-center font-semibold wrap-anywhere focus-visible:outline-current"
-      style={accentStyle(theme)}
-    >
-      {label}
-    </PageLink>
-  );
 }
 
 function LinkView({ content, theme }: ViewProps<BlockContent['link']>) {

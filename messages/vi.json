@@ -83,7 +83,8 @@
     "cardColor": "Màu thẻ",
     "blocks": "Nội dung",
     "avatar": "Ảnh đại diện",
-    "emptyPreview": "Nội dung bạn thêm sẽ hiện ở đây."
+    "emptyPreview": "Nội dung bạn thêm sẽ hiện ở đây.",
+    "openForm": "Bạn đang sửa dở một mục. Bấm Lưu hoặc Hủy ở mục đó, rồi xuất bản."
   },
   "address": {
     "title": "Địa chỉ trang của bạn",
@@ -144,7 +145,8 @@
     "date": "Ngày",
     "emptyTitle": "Chưa có lượt xem nào",
     "emptyBody": "Xuất bản trang rồi gửi địa chỉ cho khách. Lượt xem của chính bạn không được tính.",
-    "loading": "Đang tải thống kê"
+    "loading": "Đang tải thống kê",
+    "chats": "Cuộc hỏi AI"
   },
   "errors": {
     "auth": {
@@ -202,7 +204,8 @@
       "image": "Ảnh",
       "service": "Dịch vụ, sản phẩm",
       "faq": "Hỏi đáp",
-      "custom": "Thẻ tự ghép"
+      "custom": "Thẻ tự ghép",
+      "ai": "Hỏi AI"
     },
     "about": {
       "link": "Một trang web, email hoặc số điện thoại",
@@ -211,7 +214,8 @@
       "image": "Từ 1 đến 12 ảnh",
       "service": "Tên, giá, ảnh và nút đặt",
       "faq": "Câu hỏi khách hay hỏi",
-      "custom": "Tiêu đề, ảnh, văn bản và tối đa 2 nút"
+      "custom": "Tiêu đề, ảnh, văn bản và tối đa 2 nút",
+      "ai": "Khách hỏi, AI trả lời theo nội dung trang"
     },
     "linkTitle": "Tên liên kết",
     "linkTitlePlaceholder": "Ví dụ: Xem bảng giá",
@@ -239,7 +243,6 @@
     "itemDown": "Đưa {name} xuống",
     "itemRemove": "Bỏ {name}",
     "save": "Lưu",
-    "cancel": "Hủy",
     "required": "Ô này cần có nội dung.",
     "urlInvalid": "Địa chỉ này chưa dùng được. Nhập trang web, email hoặc số điện thoại.",
     "pictureRequired": "Thêm ít nhất một ảnh.",
@@ -260,7 +263,16 @@
       "over": "{name} đang ở vị trí {position} trên {count}.",
       "end": "Đã đặt {name} ở vị trí {position}.",
       "cancel": "Đã hủy. {name} về chỗ cũ."
-    }
+    },
+    "onlyOne": "Trang đã có mục này. Mỗi trang chỉ có một.",
+    "aiTitlePlaceholder": "Ví dụ: Hỏi về dịch vụ của Lan",
+    "greeting": "Lời chào",
+    "greetingDefault": "Bạn muốn biết gì về dịch vụ của mình?",
+    "suggestions": "Câu hỏi gợi ý",
+    "suggestionsHint": "Khách bấm vào để hỏi ngay. Chọn câu mà trang của bạn đã có câu trả lời.",
+    "contact": "Cách liên hệ",
+    "contacts": "Cách liên hệ với bạn",
+    "contactsHint": "Luôn hiện dưới khung chat. Khách cần đến khi AI không trả lời được hoặc khi muốn mua."
   },
   "images": {
     "choose": "Chọn ảnh",
@@ -310,5 +322,60 @@
     "projectTitle": "Dự án tiêu biểu",
     "projectBody": "Khách hàng cần gì, bạn đã làm gì và kết quả ra sao.",
     "viewProject": "Xem dự án"
+  },
+  "chat": {
+    "isAi": "Bạn đang trò chuyện với AI. AI có thể trả lời sai.",
+    "title": "Hỏi AI về trang này",
+    "inputLabel": "Câu hỏi của bạn",
+    "placeholder": "Nhập câu hỏi",
+    "send": "Gửi",
+    "you": "Bạn",
+    "ai": "AI",
+    "answering": "Đang trả lời",
+    "source": "Nguồn: {name}",
+    "sourcePage": "{name}, trang {page}",
+    "sourceUnnamed": "một mục trên trang",
+    "contact": "Liên hệ trực tiếp",
+    "off": "AI hiện chưa trả lời được. Bạn liên hệ trực tiếp nhé.",
+    "errors": {
+      "limit_visitor": "Bạn đã hỏi đủ 20 câu hôm nay. Mai hỏi tiếp hoặc liên hệ trực tiếp nhé.",
+      "limit_page": "Hôm nay trang này đã nhận quá nhiều câu hỏi. Bạn liên hệ trực tiếp nhé.",
+      "unavailable": "AI hiện chưa trả lời được. Thử lại sau ít phút hoặc liên hệ trực tiếp.",
+      "timeout": "AI trả lời quá lâu. Câu hỏi vẫn còn trong ô, bạn bấm Gửi để thử lại.",
+      "failed": "Chưa trả lời được. Câu hỏi vẫn còn trong ô, bạn bấm Gửi để thử lại."
+    }
+  },
+  "knowledge": {
+    "title": "AI trả lời từ đâu?",
+    "body": "Từ nội dung đã xuất bản trên trang và các file PDF dưới đây. Khách không mở được file, nhưng AI có thể kể lại mọi điều trong đó.",
+    "states": {
+      "off": "Dịch vụ AI chưa được cài đặt. Khách chỉ thấy các nút liên hệ.",
+      "unpublished": "Xuất bản trang để AI bắt đầu trả lời.",
+      "outdated": "AI chưa đọc bản vừa xuất bản. Khách đang chỉ thấy các nút liên hệ.",
+      "indexing": "AI đang đọc nội dung",
+      "ready": "AI đã đọc bản đang xuất bản và đang trả lời khách.",
+      "failed": "AI chưa đọc được nội dung. Khách đang chỉ thấy các nút liên hệ."
+    },
+    "retry": "Thử lại",
+    "loadFailed": "Chưa xem được trạng thái của AI.",
+    "add": "Thêm file PDF",
+    "uploading": "Đang tải file",
+    "limit": "Tối đa 3 file, mỗi file 10 MB.",
+    "remove": "Bỏ {name}",
+    "files": {
+      "waiting": "Chờ AI đọc",
+      "ready": "AI đã đọc",
+      "unreadable": "Không mở được file. Hãy lưu lại thành PDF rồi thêm lần nữa.",
+      "encrypted": "File có mật khẩu. Hãy bỏ mật khẩu rồi thêm lại.",
+      "no_text": "File chỉ có ảnh chụp, không có chữ để đọc. Hãy dùng bản PDF có chữ.",
+      "too_long": "File quá dài. Dùng file tối đa 200 trang.",
+      "download": "Chưa tải được file cho AI. Bấm Thử lại."
+    },
+    "errors": {
+      "type": "{name} không phải file PDF.",
+      "size": "{name} lớn hơn 10 MB.",
+      "upload": "Chưa tải được {name}. Kiểm tra kết nối rồi thử lại.",
+      "remove": "Chưa bỏ được {name}. Thử lại sau ít phút."
+    }
   }
 }

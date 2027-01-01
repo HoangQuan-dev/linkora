@@ -42,6 +42,7 @@ export function PublicPage({ pageId, username, page }: PublishedPage) {
     <main className="relative min-h-dvh *:min-h-dvh">
       <PageView
         page={page}
+        username={username}
         emptyText={t('publicPage.noContent')}
         onLinkClick={(blockId) => sendEvent({ username, type: 'click', blockId })}
         footer={

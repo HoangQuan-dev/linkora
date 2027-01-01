@@ -35,9 +35,20 @@ async function shrink(file: File): Promise<Blob> {
 
   // Safari cannot write WebP and answers with PNG instead, which is far too big for photos
   const webp = await toBlob(canvas, 'image/webp');
-  const blob = webp?.type === 'image/webp' ? webp : await toBlob(canvas, 'image/jpeg');
+  const blob = webp?.type === 'image/webp' ? webp : await toJpeg(canvas);
   if (!blob) throw new ImageError('unreadable');
   return blob;
+}
+
+/** JPEG has no transparency; without a white background those parts turn black. */
+function toJpeg(canvas: HTMLCanvasElement) {
+  const context = canvas.getContext('2d');
+  if (context) {
+    context.globalCompositeOperation = 'destination-over';
+    context.fillStyle = '#ffffff';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+  }
+  return toBlob(canvas, 'image/jpeg');
 }
 
 function toBlob(canvas: HTMLCanvasElement, type: string) {

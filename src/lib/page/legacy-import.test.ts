@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { blockTitle } from './blocks';
+import { blockTitle } from './block-title';
 import { readLegacyPage } from './legacy-import';
 import { pageDraftSchema, emptyDraft } from './schema';
 

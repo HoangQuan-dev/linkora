@@ -7,6 +7,7 @@ import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalList
 import { CSS } from '@dnd-kit/utilities';
 import { ArrowDown, ArrowUp, Eye, EyeOff, GripVertical, Trash2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import { useShallow } from 'zustand/react/shallow';
 import { IconButton } from '@/components/ui/Button';
 import type { BlockData } from '@/lib/page/blocks';
 import { cn } from '@/lib/utils';
@@ -26,7 +27,7 @@ export function SortableBlocks({ openBlocks, onOpen, onClose, onDeleted }: Sorta
   const t = useTranslations('blocks');
   const nameOf = useBlockName();
   const blocks = useEditor((state) => state.draft.blocks);
-  const { moveBlock, updateBlock, deleteBlock } = useEditor((state) => state);
+  const { moveBlock, updateBlock, deleteBlock } = useEditor(useShallow(({ moveBlock, updateBlock, deleteBlock }) => ({ moveBlock, updateBlock, deleteBlock })));
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 4 } }),
     // A short press, so a finger can still scroll past the handles
@@ -94,7 +95,7 @@ type BlockRowProps = { block: BlockData; index: number; isLast: boolean; onEdit:
 function BlockRow({ block, index, isLast, onEdit, onDelete }: BlockRowProps) {
   const t = useTranslations('blocks');
   const name = useBlockName()(block);
-  const { toggleBlock, moveBlock } = useEditor((state) => state);
+  const { toggleBlock, moveBlock } = useEditor(useShallow(({ toggleBlock, moveBlock }) => ({ toggleBlock, moveBlock })));
   const { attributes, listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } = useSortable({ id: block.id });
   const Icon = BLOCK_ICONS[block.type];
   const Visibility = block.isVisible ? Eye : EyeOff;

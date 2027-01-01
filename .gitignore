@@ -42,3 +42,10 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# AI service
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+/ai/evals/results/*.local.md
