@@ -31,9 +31,9 @@ import { SectionTabs, type Section } from './SectionTabs';
 import { TemplateDialog } from './TemplateDialog';
 import { ThemePanel } from './ThemePanel';
 
-type EditorAppProps = { initialPage: OwnerPage; user: { id: string; email: string }; initialSection: Section };
+type EditorAppProps = { initialPage: OwnerPage; user: { id: string; email: string }; initialSection: Section; hasAssistant: boolean };
 
-export function EditorApp({ initialPage, user, initialSection }: EditorAppProps) {
+export function EditorApp({ initialPage, user, initialSection, hasAssistant }: EditorAppProps) {
   const t = useTranslations();
   const [store] = useState(() => createEditorStore(initialPage));
   const autosave = useRef<Autosave | null>(null);
@@ -173,7 +173,13 @@ export function EditorApp({ initialPage, user, initialSection }: EditorAppProps)
                 {(section === 'profile' || section === 'preview') && <ProfilePanel />}
                 {/* Stays mounted, so an open form keeps its text while another section is shown */}
                 <div hidden={section !== 'blocks'} className="space-y-6">
-                  <BlocksPanel openBlocks={openBlocks} onOpen={openBlockForm} onClose={closeBlockForm} />
+                  <BlocksPanel
+                    openBlocks={openBlocks}
+                    onOpen={openBlockForm}
+                    onClose={closeBlockForm}
+                    hasAssistant={hasAssistant}
+                    onSignedOut={() => setNeedsSignIn(true)}
+                  />
                 </div>
                 {section === 'theme' && <ThemePanel />}
                 {section === 'leads' && <LeadsPanel onChanged={countLeads} />}

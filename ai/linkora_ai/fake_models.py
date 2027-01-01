@@ -6,7 +6,7 @@ import zlib
 
 from .knowledge import Section
 from .leads import Lead, find_contact, language_of
-from .models import EMBEDDING_SIZE, Details, Draft, FoundAnswer, Question, Route
+from .models import EMBEDDING_SIZE, BlockDrafts, Details, Draft, DraftBlock, FoundAnswer, Question, QuestionAndAnswer, Route, Usage
 
 NOTES = {"vi": "[Chạy thử, không dùng AI]", "en": "[Test mode, no AI used]"}
 COMMON = set("bao nhieu gia la gi co khong toi ban minh the nao cho va cua what is the how much do you a an of are it".split())
@@ -58,6 +58,24 @@ class FakeModels:
         if re.search(r"bỏ qua|skip", text.lower()):
             return Details(skipped=[number])
         return Details(answers=[FoundAnswer(item=number, words=text)], contact=contact)
+
+    async def draft(self, command: str, problem: str | None, usage: Usage) -> BlockDrafts:
+        text = command.lower()
+        if re.search(r"ảnh cho trang|picture block", text):
+            return BlockDrafts(blocks=[], refused="picture")
+        if packages := re.search(r"(\d) (gói|packages)", text):
+            name = "Gói" if packages[2] == "gói" else "Package"
+            prices = re.findall(r"\d+ triệu|\$\d+", text)
+            count = min(int(packages[1]), 6)
+            prices += [""] * count
+            return BlockDrafts(blocks=[DraftBlock(type="service", title=f"{name} {i + 1}", price=prices[i]) for i in range(count)])
+        if re.search(r"hỏi đáp|faq", text):
+            question = QuestionAndAnswer(question="Bao lâu thì có hàng?" if language_of(text) == "vi" else "How long does delivery take?")
+            return BlockDrafts(blocks=[DraftBlock(type="faq", questions=[question])])
+        if re.search(r"liên kết|link", text):
+            addresses = re.findall(r"\S+\.\S+", command)
+            return BlockDrafts(blocks=[DraftBlock(type="link", title="Link", addresses=addresses[:1])])
+        return BlockDrafts(blocks=[DraftBlock(type="text", body=command)])
 
     async def embed_documents(self, texts: list[str]) -> list[list[float]]:
         return [self._vector(text) for text in texts]

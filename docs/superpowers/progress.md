@@ -1,6 +1,6 @@
 # Tiến độ Linkora
 
-Cập nhật 31/12/2026. Phase 1 đến 4 đã xong trên nhánh `linkora-phase-4`.
+Cập nhật 01/01/2027. Phase 1 đến 5 đã xong trên nhánh `linkora-phase-5`.
 
 ## Trạng thái
 
@@ -10,28 +10,29 @@ Cập nhật 31/12/2026. Phase 1 đến 4 đã xong trên nhánh `linkora-phase-
 | Phase 2: 7 loại block, kéo thả, mẫu trang, tải ảnh | Xong, đã review độc lập |
 | Phase 3: Hỏi AI | Xong, đã review độc lập. **Chưa chạy với Gemini thật** |
 | Phase 4: khách để lại yêu cầu | Xong, đã review độc lập. **Chưa chạy với Gemini thật, chưa gửi email thật** |
-| Phase 5: tạo block bằng câu lệnh | Có plan, chờ Quan duyệt; chưa viết code |
+| Phase 5: tạo block bằng câu lệnh | Xong, đã review độc lập. **Chưa chạy với Gemini thật** |
+| Phase 6: phát hành thử, kèm trang admin | Có plan, chờ Quan duyệt; chưa viết code |
 
-Chưa push, chưa mở PR, chưa deploy. Nhánh: `linkora-phase-1` → `linkora-phase-2` → `linkora-phase-3` → `linkora-phase-4`; `main` chưa đổi.
+Chưa push, chưa mở PR, chưa deploy. Nhánh: `linkora-phase-1` → `linkora-phase-2` → `linkora-phase-3` → `linkora-phase-4` → `linkora-phase-5`; `main` chưa đổi.
 
 ## Kết quả kiểm tra
 
 | Kiểm tra | Kết quả |
 |---|---|
-| Unit test web | 124/124 |
-| Database (pgTAP) | 87/87 |
-| Service AI (pytest) | 197/197, dùng model giả |
-| Trình duyệt (Playwright) | 38/38, dùng model giả |
+| Unit test web | 141/141 |
+| Database (pgTAP) | 98/98 |
+| Service AI (pytest) | 280/280, dùng model giả |
+| Trình duyệt (Playwright) | 50/50, dùng model giả |
 | Lint, typecheck, build | Qua |
 
 Chất lượng câu trả lời chưa được đo. Cách đo: `ai/evals/README.md`. Chưa thử trên Safari và điện thoại thật.
 
 ## Việc tiếp theo
 
-1. Quan xem phần khách để lại yêu cầu và hộp thư "Yêu cầu" ở local.
+1. Quan xem phần "Tạo bằng AI" ở local (tab Nội dung), và phần khách để lại yêu cầu nếu chưa xem.
 2. Quan điền khóa Gemini, chạy `make eval`, chấm cột `person_check`, ghi kết quả vào `ai/evals/README.md`.
 3. Sửa khóa SSH rồi push và mở PR.
-4. Quan duyệt plan Phase 5: `docs/superpowers/plans/2026-12-31-linkora-phase-5.md`. Duyệt xong thì tạo nhánh `linkora-phase-5` từ `linkora-phase-4` và làm từ Task 1.
+4. Quan duyệt plan Phase 6 (phát hành thử, kèm trang admin): `docs/superpowers/plans/2027-01-01-linkora-phase-6.md`. Duyệt xong thì tạo nhánh `linkora-phase-6` từ `linkora-phase-5` và làm từ Task 1. Phần B (đưa lên mạng) cần Quan đồng ý từng bước.
 
 ## Cần Quan làm
 
@@ -80,8 +81,21 @@ Phase 4 (phần đầu có trong plan):
 - Hộp thư tải lại theo từng 20 yêu cầu, tối đa khoảng 900.
 - Mẫu câu hỏi dùng tên của mẫu trang: Nhà sáng tạo, Bán hàng, Làm nghề tự do.
 
+Phase 5 (phần đầu có trong plan):
+- Địa chỉ và số điện thoại trong bản nháp giữ đúng cách viết của chủ trang.
+- Một câu lệnh có thể vừa cho bản nháp vừa báo phần AI không làm được, ví dụ xin cả liên kết lẫn ảnh.
+- Khi AI viết điều không có trong câu lệnh, chỗ đó để trống và bản nháp ghi rõ, để thấy cả khi code lọc nhầm.
+- Con số được coi là "đã nói" nếu có trong câu lệnh, kể cả với nghĩa khác ("500k" và "500 khách").
+- Số viết bằng chữ chỉ được kiểm khi đi với đơn vị đếm ("hai ngày", "mười năm"). "Một ngày" không bị kiểm.
+- Nút Dừng tách khỏi nút Hủy. Dừng vẫn tính một lượt vì AI đã chạy.
+- Câu trả lời trong mục hỏi đáp luôn mở sẵn ở bản nháp.
+- Đăng nhập sang tài khoản khác thì trợ lý yêu cầu đăng nhập lại, giống khi lưu trang.
+
 ## Lỗi nhỏ đã biết, chưa sửa
 
+- Tạo bằng AI: vài cách viết lại đúng vẫn bị để trống ("8:00" khi chủ trang ghi "8h", "2.500.000đ" khi ghi "2 triệu 5", "freeship", giá viết bằng chữ).
+- Tạo bằng AI: nếu AI bỏ sót một địa chỉ, nút có thể nhận địa chỉ của nút kế bên.
+- Tạo bằng AI: lưu, bỏ hoặc thêm bản nháp xong thì con trỏ bàn phím mất chỗ.
 - Lượt xem và click có thể bị gửi khống bằng khóa công khai, chưa giới hạn tần suất.
 - `legacy_profile_id` nhận mọi UUID.
 - Bản nháp đã lưu mà không còn hợp lệ với schema sẽ làm trang không mở được trong editor.

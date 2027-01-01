@@ -84,7 +84,7 @@
     "blocks": "Content",
     "avatar": "Profile picture",
     "emptyPreview": "What you add shows up here.",
-    "openForm": "You are still editing something. Choose Save or Cancel there, then publish.",
+    "openForm": "You are still editing something. Finish it or choose Cancel there, then publish.",
     "leads": "Requests",
     "newLeads": "{count, plural, one {# new request} other {# new requests}}"
   },
@@ -429,5 +429,53 @@
     "deleteWarning": "Delete this request? The conversation is deleted too. This cannot be undone.",
     "deleteForGood": "Delete for good",
     "keep": "Keep it"
+  },
+  "assistant": {
+    "title": "Create with AI",
+    "command": "Describe it",
+    "placeholder": "Add a price list with 3 photo packages…",
+    "hint": "Include prices, phone numbers and addresses. The AI leaves out what you do not mention.",
+    "examplesLabel": "Examples, tap to try one:",
+    "examples": {
+      "prices": "Add 3 packages: $200, $500 and $900",
+      "questions": "Add 4 questions customers often ask about delivery",
+      "about": "Write an introduction: I photograph weddings in Da Nang"
+    },
+    "create": "Create drafts",
+    "stop": "Stop",
+    "working": "Writing drafts…",
+    "drafts": "Drafts",
+    "check": "Read these before you add them. AI can get things wrong.",
+    "incomplete": "Needs more",
+    "fill": "Fill in",
+    "fillNamed": "Fill in {name}",
+    "edit": "Edit",
+    "editNamed": "Edit {name}",
+    "remove": "Remove",
+    "removeNamed": "Remove {name}",
+    "finishFirst": "Fill in and save the unfinished items, or remove them, then add the rest.",
+    "add": "Add to the page ({count})",
+    "added": "Added {count, plural, one {# item} other {# items}} at the end of your page.",
+    "noRoom": "There is room for {count, plural, one {# more item} other {# more items}}. Remove some before adding.",
+    "keep": "Keep these",
+    "problems": {
+      "limit": "You have used the AI 30 times today. You can still add content yourself.",
+      "failed": "No drafts were made. What you wrote is still above; try again.",
+      "unavailable": "No drafts were made. What you wrote is still above; try again.",
+      "picture": "The AI cannot make pictures. Choose Add content, then Pictures, and upload your own.",
+      "ask_ai": "Choose Add content, then Ask AI, to add this.",
+      "unclear": "It is not clear what you want to add. Describe it in more detail."
+    },
+    "replace": {
+      "title": "Replace these drafts?",
+      "body": "Drafts you have not added to the page will be replaced by new ones.",
+      "confirm": "Replace"
+    },
+    "discard": {
+      "title": "Discard these drafts?",
+      "body": "Drafts you have not added to the page will be lost.",
+      "confirm": "Discard"
+    },
+    "trimmed": "The AI wrote something that does not match your description, so it was left empty. Check it and fill it in if needed."
   }
 }

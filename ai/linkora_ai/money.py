@@ -29,23 +29,23 @@ CURRENCIES = {
 }  # fmt: skip
 
 
-def _any(words) -> str:
+def any_of(words) -> str:
     return "|".join(re.escape(word) for word in sorted(words, key=len, reverse=True))
 
 
 NUMBER = r"\d+(?:[.,]\d+)*"
-SCALE = rf"(?:{_any(SCALES)})(?!\w)"
+SCALE = rf"(?:{any_of(SCALES)})(?!\w)"
 AMOUNT = re.compile(
-    rf"(?<![\w.,])(?:(?P<before>{_any(CURRENCIES.keys() - {'%', 'percent', 'phần trăm'})})\s?)?"
-    rf"(?:(?P<low>{NUMBER})\s*(?:-|–|đến|tới|to)\s*)?(?P<number>{NUMBER}|(?:{_any(DIGIT_WORDS)})(?=\s))"
-    rf"(?:\s*(?P<scale>{_any(SCALES)})(?:(?P<rest>\d{{1,3}})|\s+(?P<half>rưỡi)|\s+(?P<more>{NUMBER})\s*(?P<more_scale>{SCALE}))?(?!\w))?"
-    rf"(?:\s*(?P<currency>{_any(CURRENCIES)})(?!\w))?"
+    rf"(?<![\w.,])(?:(?P<before>{any_of(CURRENCIES.keys() - {'%', 'percent', 'phần trăm'})})\s?)?"
+    rf"(?:(?P<low>{NUMBER})\s*(?:-|–|đến|tới|to)\s*)?(?P<number>{NUMBER}|(?:{any_of(DIGIT_WORDS)})(?=\s))"
+    rf"(?:\s*(?P<scale>{any_of(SCALES)})(?:(?P<rest>\d{{1,3}})|\s+(?P<half>rưỡi)|\s+(?P<more>{NUMBER})\s*(?P<more_scale>{SCALE}))?(?!\w))?"
+    rf"(?:\s*(?P<currency>{any_of(CURRENCIES)})(?!\w))?"
 )
 # "5 triệu 200" is 5.200.000, but in "5 triệu 200 ảnh" the second number is something else
 SPOKEN = re.compile(rf"({NUMBER})\s*(triệu|tr|tỷ|tỉ)\s+(\d{{3}})(?!\w|[.,]\d)")
 WORDY = re.compile(
-    rf"\b(?P<number>(?:(?:{_any([*DIGIT_WORDS, *OTHER_WORDS])})[\s-]+)+)"
-    rf"(?:{_any([word for word in (*SCALES, *CURRENCIES) if len(word) > 1])})\b"
+    rf"\b(?P<number>(?:(?:{any_of([*DIGIT_WORDS, *OTHER_WORDS])})[\s-]+)+)"
+    rf"(?:{any_of([word for word in (*SCALES, *CURRENCIES) if len(word) > 1])})\b"
 )
 HALF = re.compile(r"\bhalf[\s-]+(?:(?:of\s+)?the\s+)?(?:price|cost|fee|off)\b|\bnửa\s+(?:giá|tiền|phí)|(?:giảm|bớt)\s+(?:một\s+)?nửa\b")
 FREE = re.compile(r"miễn phí|(?<!feel )\bfree\b(?! to\b| time\b)")
@@ -93,7 +93,8 @@ def _spoken(match: re.Match) -> float:
     return (_parse(match[1]) + int(match[3]) / 1000) * SCALES[match[2]]
 
 
-def unsupported_amounts(answer: str, sources: str) -> list[str]:
+def unsupported_amounts(answer: str, sources: str, *, every_number: bool = False) -> list[str]:
+    """`every_number`: also checks numbers that have nothing to do with prices, such as "100 photos"."""
     answer, sources = (unicodedata.normalize("NFC", text).lower() for text in (answer, sources))
     known = _amounts(sources) | {("", _spoken(match)): match[0] for match in SPOKEN.finditer(sources)}
     known_values = {value for _, value in known}
@@ -114,7 +115,7 @@ def unsupported_amounts(answer: str, sources: str) -> list[str]:
     # Near a word about prices, any number must come from the sources, also without a unit
     known_values |= {_parse(number) for number in re.findall(NUMBER, sources)}
     for sentence in re.split(r"(?<=[.!?])\s+|\n", answer):
-        if PRICE.search(sentence):
+        if every_number or PRICE.search(sentence):
             rest = AMOUNT.sub(lambda match: " " if match["scale"] or match["currency"] or match["before"] else match[0], sentence)
             missing += [number for number in re.findall(NUMBER, rest) if _parse(number) not in known_values]
     return missing

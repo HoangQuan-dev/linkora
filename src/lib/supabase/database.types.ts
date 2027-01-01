@@ -83,6 +83,26 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"draft_usage": {
+                  Row: {
+                    "commands": number,"day": string,"page_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "commands": number,"day": string,"page_id": string
+                  }
+                  Update: {
+                    "commands"?: number,"day"?: string,"page_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "draft_usage_page_id_fkey"
+      columns: ["page_id"]
+isOneToOne: true
+      referencedRelation: "pages"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"events": {
                   Row: {
                     "block_id": string | null,"created_at": string,"id": number,"page_id": string,"type": string
@@ -315,6 +335,9 @@ isOneToOne: true
                            },
 "save_draft":
 { Args: { "p_draft": Json,"p_editor_id"?: string,"p_expected_revision": number,"p_page_id": string }; Returns: number
+                           },
+"take_draft_command":
+{ Args: { "p_page_id": string }; Returns: boolean
                            }
           }
           Enums: {
