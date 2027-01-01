@@ -1,0 +1,6 @@
+# Only what the service needs goes into the image
+*
+!pyproject.toml
+!uv.lock
+!linkora_ai
+**/__pycache__

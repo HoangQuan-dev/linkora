@@ -1,0 +1,8 @@
+# Cloud Run gets these files only; without this list ai/.env would be uploaded too
+/*
+!/Dockerfile
+!/.dockerignore
+!/pyproject.toml
+!/uv.lock
+!/linkora_ai
+__pycache__/
