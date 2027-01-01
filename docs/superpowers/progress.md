@@ -4,9 +4,9 @@ Cập nhật 01/01/2027. Phase 1 đến 5 đã xong. Phase 6 phần A (code ở 
 
 ## Bàn giao (đọc trước)
 
-- **Đang ở nhánh `linkora-phase-6`.** Toàn bộ phần A của Phase 6 đã commit và push. Việc đầu tiên là Quan mở PR cuối.
+- **Đang ở nhánh `linkora-phase-6`.** Toàn bộ phần A của Phase 6 đã commit và push. Việc đầu tiên là Quan xem PR #6.
 - **GitHub:** PR #2 đến #5 đã merge vào `main` ngày 01/01/2027, các nhánh đó đã xóa trên GitHub. Kho đang công khai. Project Supabase mới chưa có, nên chưa deploy `main`.
-- **PR cuối:** `linkora-phase-6` vào `main`, chờ Quan mở bằng `.superpowers/sdd/pull-requests/create.sh`. Dùng merge commit, không squash.
+- **PR cuối:** #6 (https://github.com/HoangQuan-dev/linkora/pull/6), `linkora-phase-6` vào `main`, đã mở ngày 01/01/2027, chờ Quan xem và merge. Dùng merge commit, không squash.
 - **Tài khoản GitHub:** `HoangQuan-dev`, remote dùng SSH alias `github-myproject`. `gh` đang chọn tài khoản khác, không có quyền ghi.
 - **Web và service AI ở local đang tắt.** Bật lại theo mục "Chạy lại".
 - **Không reset database local**, không commit `.env.local` và `ai/.env`, không hỏi khóa hay mật khẩu qua chat.
@@ -45,7 +45,7 @@ Chất lượng câu trả lời chưa được đo. Cách đo: `ai/evals/README
 
 1. Quan xem phần "Tạo bằng AI" ở local (tab Nội dung), và phần khách để lại yêu cầu nếu chưa xem.
 2. Quan điền khóa Gemini, chạy `make eval`, chấm cột `person_check`, ghi kết quả vào `ai/evals/README.md`.
-3. Mở, xem và merge PR của `linkora-phase-6` vào `main`.
+3. Xem và merge PR #6.
 4. Quan xem trang quản trị ở local (`/admin`, tài khoản demo) và đọc `/privacy`, `/terms`.
 5. Phần B theo `docs/release.md`, từng bước một, mỗi bước chờ Quan đồng ý.
 
