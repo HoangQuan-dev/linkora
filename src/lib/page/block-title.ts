@@ -20,3 +20,9 @@ export function blockTitle({ type, content }: BlockData): string {
       return '';
   }
 }
+
+/** Every text of a block, in reading order. */
+export function textsOf(content: unknown): string[] {
+  if (typeof content === 'string') return content ? [content] : [];
+  return content && typeof content === 'object' ? Object.values(content).flatMap(textsOf) : [];
+}

@@ -31,6 +31,8 @@ test('a visitor leaves a request, corrects it, and sends it after a reload', asy
   const username = newUsername();
   await publishWithAi(page, username);
   const visitor = await visit(browser, username, { viewport: { width: 375, height: 700 } });
+  await expect(visitor.getByText('Your questions go to Google')).toBeVisible();
+  await expect(visitor.getByRole('main').getByRole('link', { name: 'Privacy' })).toHaveCount(2);
   await say(visitor, 'I want to book the wedding package');
   await say(visitor, 'Wedding photos in May');
   await say(visitor, 'How much is the wedding package?');
@@ -38,6 +40,7 @@ test('a visitor leaves a request, corrects it, and sends it after a reload', asy
   await say(visitor, 'Mai, 0901 234 567');
   await expect(summary(visitor)).toBeFocused();
   await expect(summary(visitor)).toContainText('Wedding photos in May');
+  await expect(summary(visitor).getByRole('link', { name: 'Privacy' })).toHaveAttribute('href', '/privacy');
   await say(visitor, 'change to photos in June');
   await expect(summary(visitor)).toContainText('photos in June');
   expect(await visitor.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);

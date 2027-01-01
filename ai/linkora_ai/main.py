@@ -18,7 +18,8 @@ from .emails import send_lead_emails
 from .fake_models import FakeModels
 from .graph import open_graph
 from .indexing import build_index
-from .models import GeminiModels
+from .models import GeminiModels, Usage
+from .usage import add_usage, is_over_ceiling
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -57,12 +58,13 @@ class ConfirmRequest(BaseModel):
 
 
 class DraftRequest(BaseModel):
+    pageId: UUID
     command: MessageText
 
 
 def _service(request: Request) -> Service:
     state = request.app.state
-    return Service(state.pool, state.graph, state.models)
+    return Service(state.pool, state.graph, state.models, state.daily_tokens)
 
 
 def create_app(settings: Settings) -> FastAPI:
@@ -80,11 +82,16 @@ def create_app(settings: Settings) -> FastAPI:
             raise HTTPException(401)
 
     app = FastAPI(title="Linkora AI", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+    app.state.daily_tokens = settings.ai_daily_tokens
     website_only = [Depends(check_token)]
 
     @app.get("/health")
     async def health():
         return {"ok": True}
+
+    @app.get("/v1/ceiling", dependencies=website_only)
+    async def ceiling(request: Request):
+        return {"dailyTokens": request.app.state.daily_tokens}
 
     @app.post("/v1/index", dependencies=website_only)
     async def index(body: IndexRequest, request: Request):
@@ -111,15 +118,20 @@ def create_app(settings: Settings) -> FastAPI:
     @app.post("/v1/blocks/draft", dependencies=website_only)
     async def draft(body: DraftRequest, request: Request):
         """Stores nothing; the page changes only when the owner adds the blocks."""
+        state, usage = request.app.state, Usage()
+        if await is_over_ceiling(state.pool, state.daily_tokens):
+            raise HTTPException(429)
         try:
             async with asyncio.timeout(DRAFT_SECONDS):
-                return await draft_blocks(request.app.state.models, body.command)
+                return await draft_blocks(state.models, body.command, usage)
         except TimeoutError:
             raise HTTPException(504) from None
         except Exception as error:
             # The error can hold the owner's text, so only its kind is logged
             logger.error("Block drafts failed: %s", type(error).__name__)
             raise HTTPException(502) from None
+        finally:
+            await add_usage(state.pool, str(body.pageId), "draft", usage)
 
     @app.post("/v1/leads/notify", dependencies=website_only)
     async def notify(request: Request):

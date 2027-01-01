@@ -42,7 +42,7 @@ export async function getOrCreateOwnerPage(): Promise<ActionResult<{ page: Owner
     const find = () =>
       supabase
         .from('pages')
-        .select('id, username, title, bio, avatar_url, theme, revision, published_revision, published_version_id, blocks (id, type, content, is_visible, position)')
+        .select('id, username, title, bio, avatar_url, theme, revision, published_revision, published_version_id, hidden_reason, blocks (id, type, content, is_visible, position)')
         .eq('owner_id', owner.id)
         .order('position', { referencedTable: 'blocks' })
         // React reuses identical reads within one render; a signal opts out, so the read after the insert is fresh
@@ -88,6 +88,7 @@ export async function getOrCreateOwnerPage(): Promise<ActionResult<{ page: Owner
           revision: page.revision,
           publishedVersion,
           hasUnpublishedChanges: publishedVersion !== null && page.published_revision !== page.revision,
+          hiddenReason: page.hidden_reason,
           draft: draft.data,
         },
       },

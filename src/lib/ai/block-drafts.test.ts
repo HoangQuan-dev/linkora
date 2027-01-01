@@ -60,6 +60,10 @@ test.each([
   expect(await readDraftReply(new Response(null, { status }))).toEqual({ ok: false, reason });
 });
 
+test('the ceiling of all pages is not the limit of this owner', async () => {
+  expect(await readDraftReply(Response.json({ reason: 'ceiling' }, { status: 429 }))).toEqual({ ok: false, reason: 'ceiling' });
+});
+
 test('refuses what is not JSON', async () => {
   expect(await readDraftReply(new Response('<html>'))).toEqual({ ok: false, reason: 'failed' });
 });

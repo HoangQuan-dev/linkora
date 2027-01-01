@@ -16,13 +16,14 @@
     "namePlaceholder": "ten-ban",
     "start": "Tạo trang",
     "signIn": "Đăng nhập",
-    "linkExpired": "Liên kết trong email đã hết hạn hoặc được mở ở trình duyệt khác. Hãy thử đăng nhập, hoặc yêu cầu email mới.",
+    "linkExpired": "Liên kết trong email đã hết hạn hoặc đã được dùng. Hãy thử đăng nhập. Nếu chưa được, hãy đăng ký lại hoặc bấm Quên mật khẩu để nhận email mới.",
     "sampleTitle": "Lan Phạm",
     "sampleBio": "Chụp ảnh cưới và gia đình tại Đà Nẵng",
     "samplePhotos": "Ảnh mới trên Instagram",
     "sampleBooking": "Xem bảng giá",
     "sampleChat": "Nhắn Zalo cho Lan",
-    "sampleCall": "Gọi điện"
+    "sampleCall": "Gọi điện",
+    "trial": "Linkora đang chạy thử. Hiện chỉ người được mời mới tạo được tài khoản."
   },
   "auth": {
     "signInTitle": "Đăng nhập",
@@ -45,7 +46,8 @@
     "newPassword": "Mật khẩu mới",
     "savePassword": "Lưu mật khẩu",
     "signOut": "Đăng xuất",
-    "account": "Tài khoản"
+    "account": "Tài khoản",
+    "agree": "Khi tạo tài khoản, bạn đồng ý với <terms>Điều khoản</terms> và <privacy>Quyền riêng tư</privacy>."
   },
   "editor": {
     "sections": "Các phần của trang",
@@ -86,7 +88,9 @@
     "emptyPreview": "Nội dung bạn thêm sẽ hiện ở đây.",
     "openForm": "Bạn đang sửa dở một mục. Hoàn tất hoặc bấm Hủy ở đó, rồi xuất bản.",
     "leads": "Yêu cầu",
-    "newLeads": "{count} yêu cầu mới"
+    "newLeads": "{count} yêu cầu mới",
+    "hidden": "Trang của bạn đang tạm ẩn với khách. Lý do: {reason} Bạn sửa rồi xuất bản lại, sau đó viết cho {email} để được mở lại.",
+    "publishedHidden": "Đã xuất bản. Trang vẫn đang ẩn cho tới khi được mở lại."
   },
   "address": {
     "title": "Địa chỉ trang của bạn",
@@ -160,7 +164,8 @@
       "samePassword": "Mật khẩu mới phải khác mật khẩu cũ.",
       "invalidEmail": "Email này không hợp lệ. Hãy kiểm tra lại.",
       "tooManyAttempts": "Bạn đã thử quá nhiều lần. Chờ vài phút rồi thử lại.",
-      "unknown": "Chưa thực hiện được. Kiểm tra kết nối rồi thử lại."
+      "unknown": "Chưa thực hiện được. Kiểm tra kết nối rồi thử lại.",
+      "notInvited": "Linkora đang thử với một nhóm nhỏ. Bạn cần được mời bằng đúng email này."
     },
     "action": {
       "signed_out": "Hãy đăng nhập lại để tiếp tục.",
@@ -371,7 +376,8 @@
       "sending": "Đang gửi",
       "cancel": "Hủy",
       "failed": "Chưa gửi được. Kiểm tra kết nối rồi bấm lại."
-    }
+    },
+    "privacy": "Câu hỏi được gửi tới Google để soạn câu trả lời. Đừng viết thông tin nhạy cảm."
   },
   "knowledge": {
     "title": "AI trả lời từ đâu?",
@@ -464,7 +470,8 @@
       "unavailable": "Chưa tạo được bản nháp. Câu lệnh của bạn vẫn còn ở trên, bạn thử lại nhé.",
       "picture": "AI chưa tạo được ảnh. Bấm Thêm nội dung, chọn Ảnh rồi tải ảnh của bạn lên.",
       "ask_ai": "Bấm Thêm nội dung rồi chọn Hỏi AI để tạo mục này.",
-      "unclear": "Mình chưa hiểu bạn muốn thêm gì. Bạn viết cụ thể hơn nhé."
+      "unclear": "Mình chưa hiểu bạn muốn thêm gì. Bạn viết cụ thể hơn nhé.",
+      "ceiling": "Hôm nay AI đã dùng hết lượt chung. Bạn vẫn thêm nội dung bằng tay được."
     },
     "replace": {
       "title": "Thay các bản nháp đang có?",
@@ -477,5 +484,155 @@
       "confirm": "Bỏ bản nháp"
     },
     "trimmed": "AI viết một chỗ không khớp với mô tả của bạn nên chỗ đó được để trống. Bạn kiểm tra và điền lại nếu cần."
+  },
+  "report": {
+    "title": "Báo cáo trang này",
+    "reason": "Trang này có vấn đề gì?",
+    "reasons": {
+      "scam": "Lừa đảo",
+      "impersonation": "Giả mạo người hoặc cửa hàng khác",
+      "inappropriate": "Nội dung độc hại hoặc phản cảm",
+      "other": "Lý do khác"
+    },
+    "details": "Bạn kể rõ hơn nhé",
+    "detailsHint": "Không bắt buộc. Đừng ghi thông tin cá nhân. Chủ trang không thấy báo cáo này.",
+    "send": "Gửi báo cáo",
+    "sent": "Cảm ơn bạn. Chúng tôi sẽ xem trang này.",
+    "failed": "Chưa gửi được. Kiểm tra kết nối rồi thử lại."
+  },
+  "admin": {
+    "title": "Quản trị",
+    "titleWithReports": "Quản trị ({count})",
+    "myPage": "Trang của tôi",
+    "pages": "Trang",
+    "pagesWithReports": "Trang ({count} báo cáo)",
+    "invites": "Lời mời",
+    "ai": "AI",
+    "searchLabel": "Tìm địa chỉ, tên hoặc email",
+    "search": "Tìm",
+    "show": "Hiện",
+    "filters": {
+      "all": "Tất cả",
+      "reported": "Bị báo cáo",
+      "hidden": "Đang ẩn"
+    },
+    "found": "Tìm thấy {count} trang",
+    "state": {
+      "live": "Đang mở",
+      "hidden": "Đang ẩn",
+      "unpublished": "Chưa xuất bản"
+    },
+    "noAddress": "Chưa có địa chỉ",
+    "reportCount": "{count} báo cáo",
+    "parts": "Các phần của danh sách",
+    "part": "Phần {part}/{count}",
+    "previous": "Trước",
+    "next": "Sau",
+    "createdAt": "Tạo lúc",
+    "publishedAt": "Xuất bản lúc",
+    "views": "Lượt xem trong 30 ngày",
+    "aiMessages": "Câu hỏi AI trong 30 ngày",
+    "hiddenSince": "Ẩn từ {date}. Lý do chủ trang đọc được:",
+    "reports": "Báo cáo",
+    "olderVersion": "về một bản cũ hơn",
+    "dismiss": "Đã xem, bỏ qua",
+    "dismissed": "Đã bỏ qua các báo cáo.",
+    "hide": "Ẩn trang",
+    "hiddenNow": "Đã ẩn trang. Khách không mở được nữa.",
+    "open": "Mở lại trang",
+    "openNow": "Đã mở lại trang.",
+    "openWarning": "Khách sẽ mở được bản đang xuất bản ngay sau khi bạn bấm.",
+    "reason": "Lý do",
+    "reasonHint": "Chủ trang sẽ đọc được lý do này. Ghi rõ cần sửa gì.",
+    "published": "Bản đang xuất bản",
+    "noContent": "Trang này chưa có nội dung.",
+    "addresses": "Các địa chỉ trên trang",
+    "emails": "Địa chỉ email",
+    "emailsHint": "Mỗi dòng một địa chỉ.",
+    "invite": "Mời",
+    "invited": "Đã mời. Hãy tự gửi cho họ địa chỉ {site}.",
+    "wrongEmails": "Chưa mời ai. Các dòng này không phải email: {lines}",
+    "invitedPeople": "Đã mời ({count})",
+    "noInvites": "Chưa mời ai.",
+    "hasAccount": "Đã có tài khoản",
+    "remove": "Bỏ",
+    "removeNamed": "Bỏ {email}",
+    "today": "Hôm nay",
+    "tokens": "{count, number} token",
+    "share": "{share} mức trần {ceiling, number} token của hôm nay. Chạm trần thì AI dừng tới nửa đêm.",
+    "noCeiling": "Dịch vụ AI không trả lời, nên chưa biết mức trần.",
+    "notCounted": "Gồm câu trả lời cho khách và bản nháp cho chủ trang. Chưa gồm việc đọc nội dung trang và file PDF, vì Google không báo số token của việc này.",
+    "daily": "Token mỗi ngày",
+    "lastDays": "{days} ngày gần nhất",
+    "table": "Xem dạng bảng",
+    "date": "Ngày",
+    "tokensHeading": "Token",
+    "mostUsed": "Trang dùng nhiều nhất",
+    "notUsed": "Chưa trang nào dùng AI.",
+    "requests": "{count, number} lượt"
+  },
+  "legal": {
+    "updated": "Cập nhật ngày 1 tháng 1 năm 2027",
+    "contact": "Liên hệ"
+  },
+  "privacy": {
+    "title": "Quyền riêng tư",
+    "intro": "Linkora giữ những gì cần để trang của bạn hoạt động và không bán dữ liệu của ai.",
+    "owners": {
+      "title": "Nếu bạn có tài khoản",
+      "body": "Linkora lưu email, mật khẩu đã mã hóa, nội dung trang (kể cả bản nháp và các bản đã xuất bản), ảnh và file PDF của bạn. Khi bạn đăng nhập, hệ thống còn ghi địa chỉ IP và loại trình duyệt để bảo vệ tài khoản.\nCác dữ liệu này được giữ tới khi tài khoản được đóng.\nKhi trang có mục Hỏi AI, nội dung đã xuất bản và file PDF được gửi tới Google để AI đọc. Câu lệnh bạn viết ở Tạo bằng AI cũng được gửi tới Google.\nNếu bạn được mời, Linkora lưu email của bạn trước cả khi bạn có tài khoản, cho tới khi lời mời bị bỏ."
+    },
+    "visitors": {
+      "title": "Nếu bạn xem một trang",
+      "body": "Linkora đếm lượt xem và lượt bấm. Số đếm này không kèm địa chỉ IP hay thông tin về bạn.\nNếu bạn dùng khung chat, trình duyệt của bạn giữ một cookie chứa một số ngẫu nhiên trong 90 ngày. Số này dùng để tìm lại cuộc trò chuyện và đếm số câu hỏi. Một cookie khác nhớ ngôn ngữ bạn chọn."
+    },
+    "chat": {
+      "title": "Khi bạn hỏi AI",
+      "body": "Câu hỏi, các câu trước đó và nội dung liên quan của trang được gửi tới Gemini của Google để soạn câu trả lời. Cuộc trò chuyện bị xóa sau 90 ngày không có tin nhắn mới. Chủ trang chỉ đọc được cuộc trò chuyện khi bạn đồng ý gửi yêu cầu."
+    },
+    "requests": {
+      "title": "Khi bạn để lại yêu cầu",
+      "body": "Chủ trang chỉ nhận được tên, cách liên hệ, các câu trả lời và cuộc trò chuyện sau khi bạn bấm Đồng ý gửi, và dùng chúng để liên hệ với bạn. Yêu cầu được giữ tới khi chủ trang xóa.\nTrước đó, những gì bạn gõ vẫn là tin nhắn trong khung chat: được gửi tới Google, lưu và xóa như mục “Khi bạn hỏi AI” đã nói, kể cả khi bạn hủy yêu cầu."
+    },
+    "reports": {
+      "title": "Khi bạn báo cáo một trang",
+      "body": "Linkora lưu lý do và nội dung bạn viết, không lưu ai đã gửi, và giữ tới khi trang đó bị xóa. Chủ trang không thấy báo cáo."
+    },
+    "operators": {
+      "title": "Người vận hành Linkora",
+      "body": "Trang quản trị cho người vận hành xem email của chủ trang, bản đang xuất bản, số liệu và báo cáo, không cho xem bản nháp, yêu cầu hay cuộc trò chuyện. Người vận hành chỉ mở thẳng cơ sở dữ liệu khi phải sửa lỗi hoặc khi bạn nhờ."
+    },
+    "others": {
+      "title": "Ai khác xử lý dữ liệu",
+      "body": "Supabase giữ cơ sở dữ liệu và file. Vercel chạy trang web. Google trả lời câu hỏi và chạy dịch vụ AI. Một nhà cung cấp email gửi thư. Máy chủ của họ đặt ngoài Việt Nam, và họ có thể giữ nhật ký kỹ thuật có địa chỉ IP trong một thời gian."
+    },
+    "rights": {
+      "title": "Quyền của bạn",
+      "body": "Bạn có thể yêu cầu xem, sửa hoặc xóa dữ liệu về mình, kể cả đóng tài khoản. Hãy viết tới địa chỉ dưới đây. Dữ liệu đã xóa còn nằm trong bản sao lưu tối đa 30 ngày. Nếu đã gửi yêu cầu cho một chủ trang, bạn cũng có thể nhờ người đó xóa."
+    }
+  },
+  "terms": {
+    "title": "Điều khoản",
+    "intro": "Khi dùng Linkora, bạn đồng ý với những điều sau.",
+    "trial": {
+      "title": "Đây là bản thử",
+      "body": "Linkora đang chạy thử với một nhóm nhỏ và miễn phí. Có lúc dịch vụ sẽ dừng hoặc thay đổi, và không có cam kết rằng nó luôn chạy. Hãy giữ một bản của những nội dung quan trọng."
+    },
+    "content": {
+      "title": "Những gì không được đăng",
+      "body": "Không lừa đảo, không giả mạo người hay cửa hàng khác, không đăng nội dung trái pháp luật, thù ghét, khiêu dâm hoặc mã độc. Không đăng ảnh, chữ hay thông tin cá nhân của người khác khi chưa được phép.\nBạn chịu trách nhiệm về nội dung trang và cách bạn dùng thông tin khách gửi cho mình. Chỉ dùng thông tin đó để trả lời yêu cầu của họ."
+    },
+    "hiding": {
+      "title": "Khi một trang bị ẩn",
+      "body": "Linkora có thể ẩn một trang vi phạm các điều trên. Chủ trang thấy lý do trong phần sửa trang, có thể sửa lại và viết cho chúng tôi để được mở lại."
+    },
+    "ai": {
+      "title": "Câu trả lời của AI",
+      "body": "AI có thể trả lời sai. Câu trả lời không phải là lời hứa hay báo giá của chủ trang. Hãy hỏi thẳng chủ trang trước khi trả tiền. Chủ trang cần đọc lại những gì AI soạn trước khi xuất bản."
+    },
+    "account": {
+      "title": "Tài khoản của bạn",
+      "body": "Hãy giữ kín mật khẩu. Bạn có thể đóng tài khoản bất cứ lúc nào bằng cách viết cho chúng tôi."
+    }
   }
 }

@@ -9,6 +9,7 @@ import { PageView } from '@/components/page/PageView';
 import { StatsPanel } from '@/components/stats/StatsPanel';
 import { Notice } from '@/components/ui/Notice';
 import { PhoneFrame } from '@/components/ui/PhoneFrame';
+import { env } from '@/lib/env';
 import { publishPage, saveDraft } from '@/lib/page/actions';
 import { createAutosave, readStoredDraft, type Autosave, type StoredDraft } from '@/lib/page/autosave';
 import { callAction } from '@/lib/page/call-action';
@@ -31,9 +32,9 @@ import { SectionTabs, type Section } from './SectionTabs';
 import { TemplateDialog } from './TemplateDialog';
 import { ThemePanel } from './ThemePanel';
 
-type EditorAppProps = { initialPage: OwnerPage; user: { id: string; email: string }; initialSection: Section; hasAssistant: boolean };
+type EditorAppProps = { initialPage: OwnerPage; user: { id: string; email: string }; initialSection: Section; hasAssistant: boolean; openReports: number | null };
 
-export function EditorApp({ initialPage, user, initialSection, hasAssistant }: EditorAppProps) {
+export function EditorApp({ initialPage, user, initialSection, hasAssistant, openReports }: EditorAppProps) {
   const t = useTranslations();
   const [store] = useState(() => createEditorStore(initialPage));
   const autosave = useRef<Autosave | null>(null);
@@ -152,6 +153,7 @@ export function EditorApp({ initialPage, user, initialSection, hasAssistant }: E
       <div className="flex min-h-dvh flex-col lg:h-dvh">
         <EditorHeader
           email={user.email}
+          openReports={openReports}
           status={status}
           publishing={publishing}
           canPublish={isValid}
@@ -164,9 +166,10 @@ export function EditorApp({ initialPage, user, initialSection, hasAssistant }: E
             <SectionTabs section={section} newLeads={newLeads} onChange={setSection} />
             <div className="min-h-0 grow overflow-y-auto">
               <div className={cn('mx-auto max-w-2xl space-y-6 px-5 py-6 sm:px-8', section === 'preview' && 'max-lg:hidden')}>
+                {initialPage.hiddenReason && <Notice tone="bad">{t('editor.hidden', { reason: initialPage.hiddenReason, email: env.contactEmail })}</Notice>}
                 {!isValid && <Notice tone="bad">{t('errors.action.invalid')}</Notice>}
                 <div ref={noticeRef} className="scroll-my-32 empty:hidden">
-                  {notice === 'published' && <Notice tone="good">{t('editor.published')}</Notice>}
+                  {notice === 'published' && <Notice tone="good">{t(initialPage.hiddenReason ? 'editor.publishedHidden' : 'editor.published')}</Notice>}
                   {notice === 'openForm' && hasOpenChanges && <Notice tone="bad">{t('editor.openForm')}</Notice>}
                   {notice && notice !== 'published' && notice !== 'openForm' && <Notice tone="bad">{t(`errors.action.${notice}`)}</Notice>}
                 </div>

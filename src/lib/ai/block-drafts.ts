@@ -17,7 +17,7 @@ const replySchema = z.object({
 });
 
 export type DraftRefusal = z.infer<typeof replySchema>['refused'];
-export type DraftError = 'signed_out' | 'limit' | 'unavailable' | 'failed';
+export type DraftError = 'signed_out' | 'limit' | 'ceiling' | 'unavailable' | 'failed';
 export type DraftReply = { ok: true; blocks: AiDraft[]; refused: DraftRefusal } | { ok: false; reason: DraftError };
 
 const ERRORS: Record<number, DraftError> = { 401: 'signed_out', 429: 'limit', 503: 'unavailable' };
@@ -36,6 +36,8 @@ function isUsable(draft: { type: DraftType; content: unknown }) {
 }
 
 export async function readDraftReply(response: Response): Promise<DraftReply> {
+  // The AI stopped for everyone, not only for this owner
+  if (response.status === 429 && (await response.json().catch(() => null))?.reason === 'ceiling') return { ok: false, reason: 'ceiling' };
   if (!response.ok) return { ok: false, reason: ERRORS[response.status] ?? 'failed' };
   const reply = replySchema.safeParse(await response.json().catch(() => null));
   if (!reply.success) return { ok: false, reason: 'failed' };

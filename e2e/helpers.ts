@@ -22,12 +22,19 @@ export async function openEmailLink(page: Page, email: string, subject: RegExp) 
   await page.goto(HTML.match(/href="([^"]+)"/)[1].replaceAll('&amp;', '&'));
 }
 
-export async function signUp(page: Page, { email = newEmail(), startWith = 'Start with a blank page' as string | null } = {}) {
+export async function askForAccount(page: Page, email: string) {
   await page.goto('/');
   await page.getByRole('button', { name: 'Create page' }).click();
   await page.getByLabel('Email').fill(email);
   await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
   await page.getByRole('button', { name: 'Create account', exact: true }).click();
+}
+
+export const invite = (email: string) => runSql(`insert into invites (email) values ('${email}') on conflict do nothing`);
+
+export async function signUp(page: Page, { email = newEmail(), startWith = 'Start with a blank page' as string | null } = {}) {
+  invite(email);
+  await askForAccount(page, email);
   await expect(page.getByText(`Open the email sent to ${email}`)).toBeVisible();
   await openEmailLink(page, email, /confirm/i);
   await expect(page.getByRole('button', { name: 'Publish' })).toBeVisible();

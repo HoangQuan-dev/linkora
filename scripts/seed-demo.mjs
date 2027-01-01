@@ -9,6 +9,8 @@ const DEMO = { email: 'demo@linkora.test', password: 'linkora-demo', username: '
 const MAILPIT = 'http://127.0.0.1:54324/api/v1';
 const supabase = createClient(url, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY, { auth: { persistSession: false } });
 
+const runSql = (sql) => execFileSync('docker', ['exec', '-i', 'supabase_db_linkora', 'psql', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1'], { input: sql });
+
 function check({ data, error }) {
   if (error) throw error;
   return data;
@@ -27,10 +29,13 @@ async function confirmEmail() {
 }
 
 if ((await supabase.auth.signInWithPassword(DEMO)).error) {
+  runSql(`insert into invites (email) values ('${DEMO.email}') on conflict do nothing`);
   check(await supabase.auth.signUp(DEMO));
   await confirmEmail();
 }
 const { user } = check(await supabase.auth.signInWithPassword(DEMO));
+// The demo account also shows the admin page
+runSql(`insert into operators (user_id) values ('${user.id}') on conflict do nothing`);
 
 const theme = {
   primaryColor: '#10b981', backgroundColor: '#ecfdf5', textColor: '#0f172a', cardColor: '#ffffff',
@@ -97,7 +102,7 @@ if (count === 0) {
       insert into leads (page_id, conversation_id, confirmation_id, answers, name, contact, status, consented_at, emailed_at)
         select '${page.id}', id, gen_random_uuid(), ${text(JSON.stringify(answers.map((answer, index) => ({ question: ask[index], answer }))))}, ${text(name)}, ${text(contact)}, '${status}', now() - interval '${hours} hours', now() from chat;`;
   });
-  execFileSync('docker', ['exec', '-i', 'supabase_db_linkora', 'psql', '-U', 'postgres', '-v', 'ON_ERROR_STOP=1'], { input: sql.join('\n') });
+  runSql(sql.join('\n'));
 }
 
 const { AI_SERVICE_URL, AI_SERVICE_TOKEN } = process.env;

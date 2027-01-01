@@ -29,6 +29,7 @@ function useSamplePage(): PageDraft {
 
 export function SignedOutHome({ linkExpired, homePath }: { linkExpired: boolean; homePath: string }) {
   const t = useTranslations('home');
+  const legal = useTranslations();
   const [authMode, setAuthMode] = useState<'signIn' | 'signUp' | null>(null);
   const [name, setName] = useState('');
   const sample = useSamplePage();
@@ -82,6 +83,7 @@ export function SignedOutHome({ linkExpired, homePath }: { linkExpired: boolean;
             <button type="submit" className="mt-4 min-h-12 rounded-lg bg-wall-ink px-6 text-lg font-semibold text-white">
               {t('start')}
             </button>
+            <p className="mt-3">{t('trial')}</p>
           </form>
         </div>
 
@@ -91,6 +93,13 @@ export function SignedOutHome({ linkExpired, homePath }: { linkExpired: boolean;
           </PhoneFrame>
         </div>
       </main>
+      <footer className="mx-auto flex w-full max-w-6xl flex-wrap gap-x-6 px-5 pb-6 sm:px-8">
+        {(['privacy', 'terms'] as const).map((page) => (
+          <a key={page} href={`/${page}`} className="inline-flex min-h-11 items-center underline underline-offset-4">
+            {legal(`${page}.title`)}
+          </a>
+        ))}
+      </footer>
 
       {authMode && <AuthDialog initialMode={authMode} onClose={() => setAuthMode(null)} onSignedIn={() => window.location.assign(homePath)} />}
     </div>

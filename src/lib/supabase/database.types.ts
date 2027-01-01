@@ -23,7 +23,27 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "blocks": {
+            "ai_usage": {
+                  Row: {
+                    "day": string,"input_tokens": number,"kind": string,"output_tokens": number,"page_id": string,"requests": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "day": string,"input_tokens": number,"kind": string,"output_tokens": number,"page_id": string,"requests": number
+                  }
+                  Update: {
+                    "day"?: string,"input_tokens"?: number,"kind"?: string,"output_tokens"?: number,"page_id"?: string,"requests"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "ai_usage_page_id_fkey"
+      columns: ["page_id"]
+isOneToOne: false
+      referencedRelation: "pages"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"blocks": {
                   Row: {
                     "content": NonNullable<Json>,"id": string,"is_visible": boolean,"page_id": string,"position": number,"type": string
                   }
@@ -122,6 +142,20 @@ isOneToOne: false
       referencedRelation: "pages"
       referencedColumns: ["id"]
     }
+                  ]
+                },"invites": {
+                  Row: {
+                    "created_at": string,"email": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"email": string
+                  }
+                  Update: {
+                    "created_at"?: string,"email"?: string
+                  }
+                  Relationships: [
+                    
                   ]
                 },"knowledge_chunks": {
                   Row: {
@@ -241,6 +275,52 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"operators": {
+                  Row: {
+                    "user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "user_id": string
+                  }
+                  Update: {
+                    "user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "operators_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "users"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"page_reports": {
+                  Row: {
+                    "created_at": string,"details": string,"id": number,"page_id": string,"reason": string,"resolved_at": string | null,"version_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"details": string,"id"?: never,"page_id": string,"reason": string,"resolved_at"?: string | null,"version_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"details"?: string,"id"?: never,"page_id"?: string,"reason"?: string,"resolved_at"?: string | null,"version_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "page_reports_page_id_fkey"
+      columns: ["page_id"]
+isOneToOne: false
+      referencedRelation: "pages"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "page_reports_version_id_fkey"
+      columns: ["version_id"]
+isOneToOne: false
+      referencedRelation: "page_versions"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"page_versions": {
                   Row: {
                     "id": string,"page_id": string,"published_at": string,"snapshot": NonNullable<Json>,"version_number": number
@@ -263,14 +343,14 @@ isOneToOne: false
                   ]
                 },"pages": {
                   Row: {
-                    "avatar_url": string,"bio": string,"created_at": string,"id": string,"last_editor_id": string | null,"legacy_profile_id": string | null,"owner_id": string,"published_revision": number | null,"published_version_id": string | null,"revision": number,"theme": NonNullable<Json>,"title": string,"updated_at": string,"username": string | null
+                    "avatar_url": string,"bio": string,"created_at": string,"hidden_at": string | null,"hidden_reason": string | null,"id": string,"last_editor_id": string | null,"legacy_profile_id": string | null,"owner_id": string,"published_revision": number | null,"published_version_id": string | null,"revision": number,"theme": NonNullable<Json>,"title": string,"updated_at": string,"username": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "avatar_url"?: string,"bio"?: string,"created_at"?: string,"id"?: string,"last_editor_id"?: string | null,"legacy_profile_id"?: string | null,"owner_id": string,"published_revision"?: number | null,"published_version_id"?: string | null,"revision"?: number,"theme": NonNullable<Json>,"title": string,"updated_at"?: string,"username"?: string | null
+                    "avatar_url"?: string,"bio"?: string,"created_at"?: string,"hidden_at"?: string | null,"hidden_reason"?: string | null,"id"?: string,"last_editor_id"?: string | null,"legacy_profile_id"?: string | null,"owner_id": string,"published_revision"?: number | null,"published_version_id"?: string | null,"revision"?: number,"theme": NonNullable<Json>,"title": string,"updated_at"?: string,"username"?: string | null
                   }
                   Update: {
-                    "avatar_url"?: string,"bio"?: string,"created_at"?: string,"id"?: string,"last_editor_id"?: string | null,"legacy_profile_id"?: string | null,"owner_id"?: string,"published_revision"?: number | null,"published_version_id"?: string | null,"revision"?: number,"theme"?: NonNullable<Json>,"title"?: string,"updated_at"?: string,"username"?: string | null
+                    "avatar_url"?: string,"bio"?: string,"created_at"?: string,"hidden_at"?: string | null,"hidden_reason"?: string | null,"id"?: string,"last_editor_id"?: string | null,"legacy_profile_id"?: string | null,"owner_id"?: string,"published_revision"?: number | null,"published_version_id"?: string | null,"revision"?: number,"theme"?: NonNullable<Json>,"title"?: string,"updated_at"?: string,"username"?: string | null
                   }
                   Relationships: [
                     {
@@ -307,7 +387,28 @@ isOneToOne: true
             [_ in never]: never
           }
           Functions: {
-            "claim_lead_emails":
+            "admin_ai_usage":
+{ Args: { "p_days": number }; Returns: Json
+                           },
+"admin_get_page":
+{ Args: { "p_page_id": string }; Returns: Json
+                           },
+"admin_list_invites":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"admin_list_pages":
+{ Args: { "p_offset": number,"p_only": string,"p_search": string }; Returns: Json
+                           },
+"admin_overview":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"admin_resolve_reports":
+{ Args: { "p_page_id": string }; Returns: undefined
+                           },
+"admin_set_page_hidden":
+{ Args: { "p_page_id": string,"p_reason": string }; Returns: undefined
+                           },
+"claim_lead_emails":
 { Args: Record<PropertyKey, never>; Returns: {
               "email": string,"lead_ids": (string)[],"new_leads": number,"page_id": string,"title": string
             }[]
@@ -327,11 +428,20 @@ isOneToOne: true
 "get_username_by_legacy_id":
 { Args: { "p_legacy_id": string }; Returns: string
                            },
+"is_operator":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"only_invited":
+{ Args: { "event": Json }; Returns: Json
+                           },
 "publish_page":
 { Args: { "p_expected_revision": number,"p_page_id": string }; Returns: number
                            },
 "record_event":
 { Args: { "p_block_id"?: string,"p_type": string,"p_username": string }; Returns: boolean
+                           },
+"report_page":
+{ Args: { "p_details": string,"p_reason": string,"p_username": string }; Returns: boolean
                            },
 "save_draft":
 { Args: { "p_draft": Json,"p_editor_id"?: string,"p_expected_revision": number,"p_page_id": string }; Returns: number

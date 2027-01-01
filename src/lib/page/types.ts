@@ -11,6 +11,8 @@ export type OwnerPage = {
   revision: number;
   publishedVersion: number | null;
   hasUnpublishedChanges: boolean;
+  /** Why visitors cannot open the page; null when they can. */
+  hiddenReason: string | null;
   draft: PageDraft;
 };
 

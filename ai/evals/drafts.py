@@ -6,7 +6,7 @@ from dataclasses import dataclass
 from functools import reduce
 
 from linkora_ai.drafts import draft_blocks
-from linkora_ai.models import Models
+from linkora_ai.models import Models, Usage
 from linkora_ai.money import unsupported_amounts
 
 # How many of the 20 must be right
@@ -59,7 +59,7 @@ async def draft_all(models: Models, commands: list[dict], pause: float) -> tuple
     rows, removed = [], 0
     for expected in commands:
         try:
-            result = await draft_blocks(models, expected["command"])
+            result = await draft_blocks(models, expected["command"], Usage())
             removed += sum(block["isTrimmed"] for block in result["blocks"])
         except Exception as error:
             print("failed", expected["id"], type(error).__name__)

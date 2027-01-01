@@ -10,11 +10,13 @@ const ERROR_KEYS = {
   over_request_rate_limit: 'auth.tooManyAttempts',
 } as const;
 
-export type AuthErrorKey = (typeof ERROR_KEYS)[keyof typeof ERROR_KEYS] | 'auth.unknown';
+export type AuthErrorKey = (typeof ERROR_KEYS)[keyof typeof ERROR_KEYS] | 'auth.notInvited' | 'auth.unknown';
 
 /** Key inside the `errors` messages. */
 export function authErrorKey(error: unknown): AuthErrorKey {
-  const code = (error as { code?: string } | null)?.code;
+  const { code, message } = (error ?? {}) as { code?: string; message?: string };
+  // From the database function only_invited, which cannot set a code
+  if (message === 'not_invited') return 'auth.notInvited';
   return ERROR_KEYS[code as keyof typeof ERROR_KEYS] ?? 'auth.unknown';
 }
 

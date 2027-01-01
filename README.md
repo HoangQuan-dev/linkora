@@ -6,7 +6,7 @@ The interface is in Vietnamese and English.
 
 ## What works today
 
-- Sign up with an email and password, confirm by email, reset a forgotten password.
+- Sign up with an email and password when invited, confirm by email, reset a forgotten password. The links in emails work on any device.
 - Build a page from 8 kinds of block: link, social accounts, text, pictures, service or product, questions and answers, a custom card, and Ask AI. Sort them by dragging, with the keyboard or with buttons.
 - Start from a template (Creator, Shop, Freelancer) or a blank page.
 - Upload pictures. They are made smaller first, and the location phones store in them is removed.
@@ -18,6 +18,9 @@ The interface is in Vietnamese and English.
 - **Requests:** when a visitor wants to buy, the AI asks what the owner wants to know, one thing at a time. The visitor checks a summary and agrees before anything is sent. The owner reads it in an inbox and gets an email.
 - **Create with AI:** the owner describes what to add, such as a price list, and gets drafts to correct. Nothing is on the page before the owner adds it.
 - A QR code for the page address.
+- **Admin page:** operators hide and reopen pages, read reports from visitors, invite people and see how much AI is used. They do not see drafts, requests or conversations.
+- The AI stops until midnight when all pages together reach a daily ceiling.
+- A privacy page and terms, linked from sign-up, public pages and the chat.
 - Pages made with the old browser-only version can be imported once after signing up.
 
 ## Run it on your machine
@@ -48,7 +51,7 @@ make ai
 - For real AI, set `GEMINI_API_KEY` in `ai/.env`. Google may use what is sent on its free tier to improve its products, so use made-up data there.
 - To try the screens without a key, set `AI_FAKE_MODELS=true`. Every answer then says that it is a test, and drafts follow a few fixed patterns.
 
-Open http://localhost:3000. `make seed` prints the demo account. Emails sent by the local app arrive at http://127.0.0.1:54324, not in a real inbox.
+Open http://localhost:3000. `make seed` prints the demo account. Emails sent by the local app arrive at http://127.0.0.1:54324, not in a real inbox. A new account needs an invitation: an operator adds one, or run `insert into invites (email) values ('you@example.com');` in the database.
 
 | Command | What it does |
 | --- | --- |
@@ -98,6 +101,10 @@ Owners read their requests under **Requests**. Deleting one also deletes the con
 
 **Email:** set `SMTP_URL`, `EMAIL_FROM` and `SITE_URL` in `ai/.env`; [ai/.env.example](ai/.env.example) shows the local values. The email gives the number of new requests and a link, never the visitor's name or contact. Without `SMTP_URL` no email is sent and the inbox still works. An email that fails is tried again when the next request comes in, up to 5 times.
 
+## Putting it online
+
+[docs/release.md](docs/release.md) has every step, and how to add an operator, back up, close an account and switch the AI off (in Vietnamese). `ai/Dockerfile` builds the AI service.
+
 ## Code map
 
 | Folder | Contents |
@@ -106,6 +113,7 @@ Owners read their requests under **Requests**. Deleting one also deletes the con
 | `src/components/editor` | The owner's editor |
 | `src/components/page` | The page itself, shared by the preview and the public address |
 | `src/components/leads` | The owner's inbox |
+| `src/app/admin`, `src/components/admin`, `src/lib/admin` | The admin page |
 | `src/lib/page` | Page rules, saving, publishing, statistics |
 | `src/lib/ai` | Talking to the AI service |
 | `ai` | The AI service (Python) and its tests |
