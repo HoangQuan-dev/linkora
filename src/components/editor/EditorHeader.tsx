@@ -4,7 +4,7 @@ import { CircleAlert, CircleCheck, CircleUser, ExternalLink, LoaderCircle, Penci
 import { useTranslations } from 'next-intl';
 import { LanguageSwitcher } from '@/components/LanguageSwitcher';
 import { AddressPlate } from '@/components/ui/AddressPlate';
-import { Button, IconButton } from '@/components/ui/Button';
+import { Button, buttonClass, IconButton } from '@/components/ui/Button';
 import type { SaveStatus } from '@/lib/page/types';
 import { createBrowserSupabase } from '@/lib/supabase/browser';
 import { cn } from '@/lib/utils';
@@ -12,6 +12,7 @@ import { useEditor } from './EditorContext';
 
 type EditorHeaderProps = {
   email: string;
+  openReports: number | null;
   status: SaveStatus;
   publishing: boolean;
   canPublish: boolean;
@@ -20,7 +21,7 @@ type EditorHeaderProps = {
   onQrCode: () => void;
 };
 
-export function EditorHeader({ email, status, publishing, canPublish, onPublish, onAddress, onQrCode }: EditorHeaderProps) {
+export function EditorHeader({ email, openReports, status, publishing, canPublish, onPublish, onAddress, onQrCode }: EditorHeaderProps) {
   const t = useTranslations();
   const username = useEditor((state) => state.username);
   const isLive = useEditor((state) => state.publishedVersion !== null);
@@ -69,7 +70,7 @@ export function EditorHeader({ email, status, publishing, canPublish, onPublish,
         <Button onClick={onPublish} disabled={publishing || !canPublish}>
           {t(publishing ? 'editor.publishing' : 'editor.publish')}
         </Button>
-        <AccountMenu email={email} />
+        <AccountMenu email={email} openReports={openReports} />
       </div>
     </header>
   );
@@ -87,8 +88,9 @@ function Status({ status }: { status: SaveStatus }) {
   );
 }
 
-function AccountMenu({ email }: { email: string }) {
+function AccountMenu({ email, openReports }: { email: string; openReports: number | null }) {
   const t = useTranslations('auth');
+  const admin = useTranslations('admin');
 
   async function signOut() {
     await createBrowserSupabase().auth.signOut({ scope: 'local' });
@@ -103,6 +105,12 @@ function AccountMenu({ email }: { email: string }) {
       <div className="absolute right-0 z-10 mt-2 w-64 space-y-2 rounded-xl border border-line bg-surface p-3 shadow-lg">
         <p className="px-2 text-sm text-muted wrap-anywhere">{email}</p>
         <LanguageSwitcher className="w-full" />
+        {openReports !== null && (
+          // A full page load, so that unsaved work is asked about
+          <a href="/admin" className={buttonClass('secondary', 'w-full')}>
+            {openReports > 0 ? admin('titleWithReports', { count: openReports }) : admin('title')}
+          </a>
+        )}
         <Button variant="secondary" onClick={signOut} className="w-full">
           {t('signOut')}
         </Button>

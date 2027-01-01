@@ -23,6 +23,7 @@ type LeadSummaryProps = {
 /** What will be sent to the owner. Nothing is sent before the visitor agrees. */
 export function LeadSummary({ confirmation, username, theme, takesFocus, disabled, onSending, onDone }: LeadSummaryProps) {
   const t = useTranslations('chat.lead');
+  const privacy = useTranslations('privacy');
   const [sending, setSending] = useState<'agree' | 'cancel' | null>(null);
   const [hasFailed, setHasFailed] = useState(false);
   const section = useRef<HTMLElement>(null);
@@ -70,7 +71,12 @@ export function LeadSummary({ confirmation, username, theme, takesFocus, disable
           </div>
         ))}
       </dl>
-      <p className="text-sm leading-relaxed">{t('consent')}</p>
+      <p className="text-sm leading-relaxed">
+        {t('consent')}{' '}
+        <a href="/privacy" target="_blank" className="underline underline-offset-4">
+          {privacy('title')}
+        </a>
+      </p>
       <div className="flex flex-wrap gap-2">
         <button
           type="button"

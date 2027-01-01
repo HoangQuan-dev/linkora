@@ -1,5 +1,5 @@
-import { expect, test } from '@playwright/test';
-import { addLink, expectSaved, newUsername, openEmailLink, PASSWORD, publishAs, signUp } from './helpers';
+import { expect, test, type Page } from '@playwright/test';
+import { addLink, askForAccount, expectSaved, invite, newEmail, newUsername, openEmailLink, PASSWORD, publishAs, runSql, signUp } from './helpers';
 
 test('an owner publishes a page, a visitor opens it, and the visit is counted', async ({ page, browser }) => {
   const username = newUsername();
@@ -103,6 +103,48 @@ test('a forgotten password can be replaced', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Publish' })).toBeVisible();
 });
 
+test('only invited people can sign up', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByText('Linkora is in a trial')).toBeVisible();
+  await askForAccount(page, newEmail());
+  await expect(page.getByRole('dialog').getByRole('alert')).toContainText('You need an invitation for this email address');
+});
+
+test('email links work on another device', async ({ page, browser }) => {
+  const email = newEmail();
+  invite(email);
+  await askForAccount(page, email);
+  await expect(page.getByText(`Open the email sent to ${email}`)).toBeVisible();
+  const phone = await (await browser.newContext()).newPage();
+  await openEmailLink(phone, email, /confirm/i);
+  await expect(phone.getByRole('button', { name: 'Publish' })).toBeVisible();
+
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Sign in' }).click();
+  await page.getByLabel('Email').fill(email);
+  await page.getByRole('button', { name: 'Forgot your password?' }).click();
+  await expect(page.getByText('a password reset link is on its way')).toBeVisible();
+  const tablet = await (await browser.newContext()).newPage();
+  await openEmailLink(tablet, email, /reset/i);
+  await tablet.getByLabel('New password').fill(`${PASSWORD}-2`);
+  await tablet.getByRole('button', { name: 'Save password' }).click();
+  await expect(tablet.getByRole('button', { name: 'Publish' })).toBeVisible();
+});
+
+test('signing up again replaces an expired link', async ({ page }) => {
+  const email = newEmail();
+  invite(email);
+  await askForAccount(page, email);
+  await expect(page.getByText(`Open the email sent to ${email}`)).toBeVisible();
+  runSql(`update auth.users set confirmation_sent_at = now() - interval '2 days' where email = '${email}'`);
+  await openEmailLink(page, email, /confirm/i);
+  await expect(page.getByRole('main').getByRole('alert')).toContainText('sign up again');
+  await askForAccount(page, email);
+  await expect(page.getByText(`Open the email sent to ${email}`)).toBeVisible();
+  await openEmailLink(page, email, /confirm/i);
+  await expect(page.getByRole('button', { name: 'Publish' })).toBeVisible();
+});
+
 test('a page from the old browser-only version can be imported', async ({ page }) => {
   await page.goto('/');
   await page.evaluate(() => {
@@ -120,4 +162,33 @@ test('a missing page answers 404', async ({ request }) => {
   expect((await request.get('/u/does-not-exist')).status()).toBe(404);
   expect((await request.get('/u/quân')).status()).toBe(404);
   expect((await request.get('/profile/not-an-id')).status()).toBe(404);
+});
+
+test('the privacy page and the terms open in both languages', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('contentinfo').getByRole('link', { name: 'Privacy' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Privacy' })).toBeVisible();
+  await page.getByLabel('Language').selectOption('vi');
+  await expect(page.getByRole('heading', { level: 1, name: 'Quyền riêng tư' })).toBeVisible();
+  await page.goto('/terms');
+  await expect(page.getByRole('heading', { level: 1, name: 'Điều khoản' })).toBeVisible();
+  await expect(page.getByRole('main').getByRole('link', { name: /@/ })).toHaveAttribute('href', /^mailto:/);
+});
+
+const leadsTo = (area: ReturnType<Page['locator']>, name: string, path: string) => expect(area.getByRole('link', { name })).toHaveAttribute('href', path);
+
+test('signing up names the terms and the privacy page', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Create page' }).click();
+  await leadsTo(page.getByRole('dialog'), 'Terms', '/terms');
+  await leadsTo(page.getByRole('dialog'), 'Privacy', '/privacy');
+});
+
+test('pages cannot be shown inside another site', async ({ request }) => {
+  for (const path of ['/', '/u/nobody-here', '/admin']) {
+    const headers = (await request.get(path)).headers();
+    expect(headers['x-frame-options']).toBe('DENY');
+    expect(headers['x-content-type-options']).toBe('nosniff');
+    expect(headers['referrer-policy']).toBe('strict-origin-when-cross-origin');
+  }
 });

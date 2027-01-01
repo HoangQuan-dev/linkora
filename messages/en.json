@@ -16,13 +16,14 @@
     "namePlaceholder": "your-name",
     "start": "Create page",
     "signIn": "Sign in",
-    "linkExpired": "The email link has expired or was opened in another browser. Try signing in, or request a new email.",
+    "linkExpired": "The email link has expired or was already used. Try signing in. If that does not work, sign up again or choose Forgot your password to get a new email.",
     "sampleTitle": "Lan Pham",
     "sampleBio": "Wedding and family photographer in Da Nang",
     "samplePhotos": "New photos on Instagram",
     "sampleBooking": "See prices",
     "sampleChat": "Message Lan on Zalo",
-    "sampleCall": "Call"
+    "sampleCall": "Call",
+    "trial": "Linkora is in a trial. For now only invited people can create an account."
   },
   "auth": {
     "signInTitle": "Sign in",
@@ -45,7 +46,8 @@
     "newPassword": "New password",
     "savePassword": "Save password",
     "signOut": "Sign out",
-    "account": "Account"
+    "account": "Account",
+    "agree": "By creating an account you agree to the <terms>Terms</terms> and <privacy>Privacy</privacy>."
   },
   "editor": {
     "sections": "Page sections",
@@ -162,7 +164,8 @@
       "samePassword": "The new password must differ from the old one.",
       "invalidEmail": "This email is not valid. Check it and try again.",
       "tooManyAttempts": "Too many attempts. Wait a few minutes and try again.",
-      "unknown": "That did not work. Check your connection and try again."
+      "unknown": "That did not work. Check your connection and try again.",
+      "notInvited": "Linkora is being tried out with a small group. You need an invitation for this email address."
     },
     "action": {
       "signed_out": "Sign in again to continue.",
@@ -373,7 +376,8 @@
       "sending": "Sending",
       "cancel": "Cancel",
       "failed": "That did not go through. Check your connection and press again."
-    }
+    },
+    "privacy": "Your questions go to Google to be answered. Do not write sensitive information."
   },
   "knowledge": {
     "title": "What does the AI answer from?",
@@ -466,7 +470,8 @@
       "unavailable": "No drafts were made. What you wrote is still above; try again.",
       "picture": "The AI cannot make pictures. Choose Add content, then Pictures, and upload your own.",
       "ask_ai": "Choose Add content, then Ask AI, to add this.",
-      "unclear": "It is not clear what you want to add. Describe it in more detail."
+      "unclear": "It is not clear what you want to add. Describe it in more detail.",
+      "ceiling": "The AI has reached today's shared limit. You can still add content by hand."
     },
     "replace": {
       "title": "Replace these drafts?",
@@ -479,5 +484,155 @@
       "confirm": "Discard"
     },
     "trimmed": "The AI wrote something that does not match your description, so it was left empty. Check it and fill it in if needed."
+  },
+  "report": {
+    "title": "Report this page",
+    "reason": "Why are you reporting it?",
+    "reasons": {
+      "scam": "Scam or fraud",
+      "impersonation": "Pretends to be another person or shop",
+      "inappropriate": "Harmful or offensive content",
+      "other": "Something else"
+    },
+    "details": "What is wrong?",
+    "detailsHint": "Optional. Leave out personal details. The owner of the page does not see this report.",
+    "send": "Send report",
+    "sent": "Thank you. We will look at this page.",
+    "failed": "The report was not sent. Check your connection and try again."
+  },
+  "admin": {
+    "title": "Admin",
+    "titleWithReports": "Admin ({count})",
+    "myPage": "My page",
+    "pages": "Pages",
+    "pagesWithReports": "Pages ({count, plural, one {# report} other {# reports}})",
+    "invites": "Invites",
+    "ai": "AI",
+    "searchLabel": "Find an address, name or email",
+    "search": "Search",
+    "show": "Show",
+    "filters": {
+      "all": "All",
+      "reported": "Reported",
+      "hidden": "Hidden"
+    },
+    "found": "Pages found: {count}",
+    "state": {
+      "live": "Open",
+      "hidden": "Hidden",
+      "unpublished": "Not published"
+    },
+    "noAddress": "No address yet",
+    "reportCount": "{count, plural, one {# report} other {# reports}}",
+    "parts": "Parts of the list",
+    "part": "Part {part} of {count}",
+    "previous": "Previous",
+    "next": "Next",
+    "createdAt": "Created",
+    "publishedAt": "Published",
+    "views": "Views in 30 days",
+    "aiMessages": "AI questions in 30 days",
+    "hiddenSince": "Hidden since {date}. The owner reads this reason:",
+    "reports": "Reports",
+    "olderVersion": "about an older version",
+    "dismiss": "Seen, dismiss",
+    "dismissed": "Reports dismissed.",
+    "hide": "Hide page",
+    "hiddenNow": "The page is hidden. Visitors can no longer open it.",
+    "open": "Open page again",
+    "openNow": "The page is open again.",
+    "openWarning": "Visitors can open the published version as soon as you press the button.",
+    "reason": "Reason",
+    "reasonHint": "The owner will read this. Say what has to change.",
+    "published": "Published version",
+    "noContent": "This page has no content yet.",
+    "addresses": "Addresses on the page",
+    "emails": "Email addresses",
+    "emailsHint": "One address on each line.",
+    "invite": "Invite",
+    "invited": "Invited. Now send them the address {site} yourself.",
+    "wrongEmails": "Nobody was invited. These lines are not email addresses: {lines}",
+    "invitedPeople": "Invited ({count})",
+    "noInvites": "Nobody is invited yet.",
+    "hasAccount": "Has an account",
+    "remove": "Remove",
+    "removeNamed": "Remove {email}",
+    "today": "Today",
+    "tokens": "{count, number} tokens",
+    "share": "{share} of today’s ceiling of {ceiling, number}. At the ceiling the AI stops until midnight.",
+    "noCeiling": "The AI service does not answer, so the ceiling is unknown.",
+    "notCounted": "Counts answers to visitors and drafts for owners. Reading pages and PDF files is not included, because Google does not report tokens for it.",
+    "daily": "Tokens each day",
+    "lastDays": "Last {days} days",
+    "table": "Show as table",
+    "date": "Date",
+    "tokensHeading": "Tokens",
+    "mostUsed": "Pages that used most",
+    "notUsed": "No page has used the AI.",
+    "requests": "{count, plural, one {# request} other {# requests}}"
+  },
+  "legal": {
+    "updated": "Last changed on January 1, 2027",
+    "contact": "Contact"
+  },
+  "privacy": {
+    "title": "Privacy",
+    "intro": "Linkora keeps what your page needs to work and sells nobody’s data.",
+    "owners": {
+      "title": "If you have an account",
+      "body": "Linkora stores your email, your encrypted password, the content of your page (drafts and published versions included), your pictures and your PDF files. When you sign in, your IP address and kind of browser are recorded to protect the account.\nThis is kept until the account is closed.\nWhen the page has an Ask AI block, its published content and PDF files are sent to Google for the AI to read. What you write in Create with AI is sent to Google too.\nIf you were invited, Linkora stores your email before you have an account, until the invitation is removed."
+    },
+    "visitors": {
+      "title": "If you visit a page",
+      "body": "Linkora counts views and clicks. These counts hold no IP address and nothing about you.\nIf you use the chat, your browser keeps a cookie with a random number for 90 days. The number is used to find your conversation again and to count questions. Another cookie remembers the language you choose."
+    },
+    "chat": {
+      "title": "When you ask the AI",
+      "body": "Your question, the messages before it and the matching content of the page are sent to Google’s Gemini to write the answer. The conversation is deleted after 90 days without a new message. The owner of the page can read it only when you agree to send a request."
+    },
+    "requests": {
+      "title": "When you leave a request",
+      "body": "The owner of the page receives your name, contact, answers and the conversation only after you press Agree and send, and uses them to contact you. A request is kept until the owner deletes it.\nUntil then, what you type is still a chat message: it is sent to Google, stored and deleted as “When you ask the AI” says, also when you cancel the request."
+    },
+    "reports": {
+      "title": "When you report a page",
+      "body": "Linkora stores the reason and what you write, not who sent it, and keeps them until that page is deleted. The owner of the page does not see the report."
+    },
+    "operators": {
+      "title": "The people who run Linkora",
+      "body": "The admin page shows them the owner’s email, the published version, numbers and reports. It does not show drafts, requests or conversations. They open the database itself only to repair something or when you ask."
+    },
+    "others": {
+      "title": "Who else handles the data",
+      "body": "Supabase keeps the database and files. Vercel runs the website. Google answers the questions and runs the AI service. An email provider sends the emails. Their servers are outside Vietnam, and they may keep technical logs with IP addresses for some time."
+    },
+    "rights": {
+      "title": "Your rights",
+      "body": "You can ask to see, correct or delete the data about you, and to close your account. Write to the address below. Deleted data stays in backups for up to 30 days. If you sent a request to the owner of a page, you can also ask them to delete it."
+    }
+  },
+  "terms": {
+    "title": "Terms",
+    "intro": "By using Linkora you agree to the following.",
+    "trial": {
+      "title": "This is a trial",
+      "body": "Linkora is being tried out with a small group and is free. At times it will stop or change, and there is no promise that it always runs. Keep a copy of anything important."
+    },
+    "content": {
+      "title": "What may not be on a page",
+      "body": "No scams, no pretending to be another person or shop, nothing illegal, hateful or pornographic, no malware. Do not publish pictures, texts or personal details of others without permission.\nYou are responsible for your page and for how you use what visitors send you. Use it only to answer their request."
+    },
+    "hiding": {
+      "title": "When a page is hidden",
+      "body": "Linkora may hide a page that breaks these rules. The owner sees the reason in the editor, can correct the page and write to us to have it opened again."
+    },
+    "ai": {
+      "title": "Answers of the AI",
+      "body": "The AI can be wrong. Its answers are no promise or offer by the owner of the page. Ask the owner before you pay. Owners have to read what the AI writes for them before they publish it."
+    },
+    "account": {
+      "title": "Your account",
+      "body": "Keep your password secret. You can close your account at any time by writing to us."
+    }
   }
 }

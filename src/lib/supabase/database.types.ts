@@ -23,7 +23,27 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "blocks": {
+            "ai_usage": {
+                  Row: {
+                    "day": string,"input_tokens": number,"kind": string,"output_tokens": number,"page_id": string,"requests": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "day": string,"input_tokens": number,"kind": string,"output_tokens": number,"page_id": string,"requests": number
+                  }
+                  Update: {
+                    "day"?: string,"input_tokens"?: number,"kind"?: string,"output_tokens"?: number,"page_id"?: string,"requests"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "ai_usage_page_id_fkey"
+      columns: ["page_id"]
+isOneToOne: false
+      referencedRelation: "pages"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"blocks": {
                   Row: {
                     "content": NonNullable<Json>,"id": string,"is_visible": boolean,"page_id": string,"position": number,"type": string
                   }
@@ -122,6 +142,20 @@ isOneToOne: false
       referencedRelation: "pages"
       referencedColumns: ["id"]
     }
+                  ]
+                },"invites": {
+                  Row: {
+                    "created_at": string,"email": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"email": string
+                  }
+                  Update: {
+                    "created_at"?: string,"email"?: string
+                  }
+                  Relationships: [
+                    
                   ]
                 },"knowledge_chunks": {
                   Row: {
@@ -261,6 +295,32 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"page_reports": {
+                  Row: {
+                    "created_at": string,"details": string,"id": number,"page_id": string,"reason": string,"resolved_at": string | null,"version_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"details": string,"id"?: never,"page_id": string,"reason": string,"resolved_at"?: string | null,"version_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"details"?: string,"id"?: never,"page_id"?: string,"reason"?: string,"resolved_at"?: string | null,"version_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "page_reports_page_id_fkey"
+      columns: ["page_id"]
+isOneToOne: false
+      referencedRelation: "pages"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "page_reports_version_id_fkey"
+      columns: ["version_id"]
+isOneToOne: false
+      referencedRelation: "page_versions"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"page_versions": {
                   Row: {
                     "id": string,"page_id": string,"published_at": string,"snapshot": NonNullable<Json>,"version_number": number
@@ -327,7 +387,25 @@ isOneToOne: true
             [_ in never]: never
           }
           Functions: {
-            "admin_set_page_hidden":
+            "admin_ai_usage":
+{ Args: { "p_days": number }; Returns: Json
+                           },
+"admin_get_page":
+{ Args: { "p_page_id": string }; Returns: Json
+                           },
+"admin_list_invites":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"admin_list_pages":
+{ Args: { "p_offset": number,"p_only": string,"p_search": string }; Returns: Json
+                           },
+"admin_overview":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
+"admin_resolve_reports":
+{ Args: { "p_page_id": string }; Returns: undefined
+                           },
+"admin_set_page_hidden":
 { Args: { "p_page_id": string,"p_reason": string }; Returns: undefined
                            },
 "claim_lead_emails":
@@ -353,11 +431,17 @@ isOneToOne: true
 "is_operator":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
+"only_invited":
+{ Args: { "event": Json }; Returns: Json
+                           },
 "publish_page":
 { Args: { "p_expected_revision": number,"p_page_id": string }; Returns: number
                            },
 "record_event":
 { Args: { "p_block_id"?: string,"p_type": string,"p_username": string }; Returns: boolean
+                           },
+"report_page":
+{ Args: { "p_details": string,"p_reason": string,"p_username": string }; Returns: boolean
                            },
 "save_draft":
 { Args: { "p_draft": Json,"p_editor_id"?: string,"p_expected_revision": number,"p_page_id": string }; Returns: number

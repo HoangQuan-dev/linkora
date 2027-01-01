@@ -6,6 +6,16 @@ for (const name of ['NEXT_PUBLIC_SUPABASE_URL', 'NEXT_PUBLIC_SUPABASE_ANON_KEY',
 }
 
 const nextConfig: NextConfig = {
+  headers: async () => [
+    {
+      source: '/:path*',
+      headers: [
+        { key: 'X-Frame-Options', value: 'DENY' },
+        { key: 'X-Content-Type-Options', value: 'nosniff' },
+        { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+      ],
+    },
+  ],
   // A page with 50 full blocks is larger than the default 1 MB
   experimental: { serverActions: { bodySizeLimit: '3mb' } },
 };

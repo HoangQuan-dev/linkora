@@ -32,9 +32,9 @@ import { SectionTabs, type Section } from './SectionTabs';
 import { TemplateDialog } from './TemplateDialog';
 import { ThemePanel } from './ThemePanel';
 
-type EditorAppProps = { initialPage: OwnerPage; user: { id: string; email: string }; initialSection: Section; hasAssistant: boolean };
+type EditorAppProps = { initialPage: OwnerPage; user: { id: string; email: string }; initialSection: Section; hasAssistant: boolean; openReports: number | null };
 
-export function EditorApp({ initialPage, user, initialSection, hasAssistant }: EditorAppProps) {
+export function EditorApp({ initialPage, user, initialSection, hasAssistant, openReports }: EditorAppProps) {
   const t = useTranslations();
   const [store] = useState(() => createEditorStore(initialPage));
   const autosave = useRef<Autosave | null>(null);
@@ -153,6 +153,7 @@ export function EditorApp({ initialPage, user, initialSection, hasAssistant }: E
       <div className="flex min-h-dvh flex-col lg:h-dvh">
         <EditorHeader
           email={user.email}
+          openReports={openReports}
           status={status}
           publishing={publishing}
           canPublish={isValid}

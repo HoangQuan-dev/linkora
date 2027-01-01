@@ -12,6 +12,8 @@ type HomeScreenProps = {
   /** The address in the email about new requests. */
   opensLeads: boolean;
   hasAssistant: boolean;
+  /** Null for everyone who is not an operator. */
+  openReports: number | null;
 };
 
 /**
@@ -19,10 +21,10 @@ type HomeScreenProps = {
  * renews the session, and the editor must not lose its unsaved work or its revision to that.
  */
 export function HomeScreen(props: HomeScreenProps) {
-  const [{ page, linkExpired, opensLeads, hasAssistant }] = useState(props);
+  const [{ page, linkExpired, opensLeads, hasAssistant, openReports }] = useState(props);
   if (page.ok) {
     const { page: initialPage, user } = page.data;
-    return <EditorApp initialPage={initialPage} user={user} initialSection={opensLeads ? 'leads' : 'profile'} hasAssistant={hasAssistant} />;
+    return <EditorApp initialPage={initialPage} user={user} initialSection={opensLeads ? 'leads' : 'profile'} hasAssistant={hasAssistant} openReports={openReports} />;
   }
   return page.error === 'signed_out' ? <SignedOutHome linkExpired={linkExpired} homePath={opensLeads ? '/?section=leads' : '/'} /> : <LoadFailed />;
 }

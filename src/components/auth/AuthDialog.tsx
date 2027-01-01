@@ -1,13 +1,12 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type ReactNode } from 'react';
 import { Button } from '@/components/ui/Button';
 import { Dialog } from '@/components/ui/Dialog';
 import { TextField } from '@/components/ui/Field';
 import { Notice } from '@/components/ui/Notice';
 import { authErrorKey } from '@/lib/auth';
-import { env } from '@/lib/env';
 import { createBrowserSupabase } from '@/lib/supabase/browser';
 import { PasswordField } from './PasswordField';
 
@@ -20,6 +19,15 @@ type AuthDialogProps = {
   onClose?: () => void;
   onSignedIn: (userId: string) => void;
 };
+
+/** In a new tab, so that what was typed stays. */
+function LegalLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <a href={href} target="_blank" className="text-link underline underline-offset-4">
+      {children}
+    </a>
+  );
+}
 
 export function AuthDialog({ initialMode = 'signIn', sessionExpired = false, onClose, onSignedIn }: AuthDialogProps) {
   const t = useTranslations();
@@ -48,7 +56,7 @@ export function AuthDialog({ initialMode = 'signIn', sessionExpired = false, onC
         if (!error) onSignedIn(data.user.id);
         return { error };
       }
-      const { data, error } = await auth.signUp({ email, password, options: { emailRedirectTo: `${env.siteUrl}/auth/callback` } });
+      const { data, error } = await auth.signUp({ email, password });
       if (data.session) onSignedIn(data.session.user.id);
       else if (!error) setSent(t('auth.checkSignUpEmail', { email }));
       return { error };
@@ -58,8 +66,7 @@ export function AuthDialog({ initialMode = 'signIn', sessionExpired = false, onC
   function resetPassword() {
     if (!email) return setError(t('auth.enterEmailFirst'));
     void run(async () => {
-      const redirectTo = `${env.siteUrl}/auth/callback?next=/auth/update-password`;
-      const { error } = await createBrowserSupabase().auth.resetPasswordForEmail(email, { redirectTo });
+      const { error } = await createBrowserSupabase().auth.resetPasswordForEmail(email);
       if (!error) setSent(t('auth.checkResetEmail', { email }));
       return { error };
     });
@@ -85,6 +92,14 @@ export function AuthDialog({ initialMode = 'signIn', sessionExpired = false, onC
         />
         {error && <Notice tone="bad">{error}</Notice>}
         {sent && <Notice tone="good">{sent}</Notice>}
+        {mode === 'signUp' && (
+          <p className="text-sm text-muted">
+            {t.rich('auth.agree', {
+              terms: (text) => <LegalLink href="/terms">{text}</LegalLink>,
+              privacy: (text) => <LegalLink href="/privacy">{text}</LegalLink>,
+            })}
+          </p>
+        )}
         <Button type="submit" disabled={busy} className="w-full">
           {t(`auth.${mode}`)}
         </Button>

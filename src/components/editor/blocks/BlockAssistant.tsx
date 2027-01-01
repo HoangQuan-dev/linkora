@@ -12,6 +12,7 @@ import { Notice } from '@/components/ui/Notice';
 import { COMMAND_LIMIT, missingFields, readDraftReply, type DraftError, type DraftRefusal } from '@/lib/ai/block-drafts';
 import type { BlockData } from '@/lib/page/blocks';
 import { MAX_BLOCKS } from '@/lib/page/schema';
+import { textsOf } from '@/lib/page/block-title';
 import { gradientCss } from '@/lib/page/themes';
 import { cn } from '@/lib/utils';
 import { useEditor } from '../EditorContext';
@@ -207,12 +208,6 @@ export function BlockAssistant({ onAdded, onCancel, onSignedOut }: BlockAssistan
       )}
     </section>
   );
-}
-
-/** Every text of a block, in reading order. */
-function textsOf(content: unknown): string[] {
-  if (typeof content === 'string') return content ? [content] : [];
-  return content && typeof content === 'object' ? Object.values(content).flatMap(textsOf) : [];
 }
 
 function DraftPreview({ block, isTrimmed, onEdit, onRemove }: Draft & { onEdit: () => void; onRemove: () => void }) {

@@ -5,7 +5,7 @@ const { AI_SERVICE_URL, AI_SERVICE_TOKEN } = process.env;
 /** Without the service, Ask AI blocks show their contact buttons only. */
 export const isAiConfigured = Boolean(AI_SERVICE_URL && AI_SERVICE_TOKEN);
 
-/** Null when the service is not set up or cannot be reached. */
+/** The answer when it is a success or today's ceiling (429). Null when the service is not set up or cannot be reached. */
 export async function callAiService(path: string, timeoutMs: number, body?: unknown): Promise<Response | null> {
   if (!isAiConfigured) return null;
   try {
@@ -16,7 +16,8 @@ export async function callAiService(path: string, timeoutMs: number, body?: unkn
       cache: 'no-store',
       signal: AbortSignal.timeout(timeoutMs),
     });
-    if (response.ok) return response;
+    // 429 in JSON is today's ceiling, which only some callers tell apart; Cloud Run's own 429 is not JSON
+    if (response.ok || (response.status === 429 && response.headers.get('Content-Type')?.includes('json'))) return response;
     console.error('AI service answered', response.status, path);
   } catch (error) {
     console.error('AI service cannot be reached', path, error);

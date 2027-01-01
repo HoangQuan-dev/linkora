@@ -29,7 +29,8 @@ export async function POST(request: Request) {
   }
   if (!isAllowed) return new Response(null, { status: 429 });
 
-  const response = await callAiService('/v1/blocks/draft', 25_000, { command });
+  const response = await callAiService('/v1/blocks/draft', 25_000, { pageId, command });
   if (!response) return new Response(null, { status: 503 });
+  if (!response.ok) return Response.json({ reason: 'ceiling' }, { status: 429 });
   return new Response(response.body, { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
 }

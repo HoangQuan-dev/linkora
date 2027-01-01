@@ -13,6 +13,7 @@ type AiChatProps = { content: BlockContent['ai']; theme: Theme; username?: strin
 
 export function AiChat({ content, theme, username }: AiChatProps) {
   const t = useTranslations('chat');
+  const privacy = useTranslations('privacy');
   const [isAvailable, setIsAvailable] = useState(true);
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [text, setText] = useState('');
@@ -119,6 +120,15 @@ export function AiChat({ content, theme, username }: AiChatProps) {
             </div>
 
             {summary}
+
+            {messages.length === 0 && !asked && (
+              <p className="text-sm">
+                {t('privacy')}{' '}
+                <a href="/privacy" target="_blank" className="underline underline-offset-4">
+                  {privacy('title')}
+                </a>
+              </p>
+            )}
 
             {messages.length === 0 && !asked && !confirmation && content.suggestions.length > 0 && (
               <ul className="flex flex-wrap gap-2">
